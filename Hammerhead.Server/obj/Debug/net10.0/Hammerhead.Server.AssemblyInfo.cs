@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Hammerhead.Server")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ff9cca2f78c8d702c2bcef3a5df6bd480767884d")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8953abd643cd96b49fbb357cf0f3b1b37af97637")]
 [assembly: System.Reflection.AssemblyProductAttribute("Hammerhead.Server")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Hammerhead.Server")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
