@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from 'primevue/button'
+import Button from "primevue/button";
 </script>
 
 <template>
@@ -8,7 +8,8 @@ import Button from 'primevue/button'
       <p class="mb-3 text-sm uppercase tracking-[0.2em] text-cyan-400">Hammerhead</p>
       <h1 class="text-4xl font-bold tracking-tight">Vue + .NET 10 app ready</h1>
       <p class="mt-4 text-lg text-slate-300">
-        This frontend includes PrimeVue, PrimeIcons, Pinia, and Tailwind styling, and is configured to proxy API requests through the ASP.NET backend.
+        This frontend includes PrimeVue, PrimeIcons, Pinia, and Tailwind styling, and is configured
+        to proxy API requests through the ASP.NET backend.
       </p>
 
       <div class="mt-8 flex gap-4">

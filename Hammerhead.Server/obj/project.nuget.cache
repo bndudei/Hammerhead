@@ -1,9 +1,11 @@
 {
   "version": 2,
-  "dgSpecHash": "Orm7SPNr6Qo=",
+  "dgSpecHash": "9/Y3ZUDCKtU=",
   "success": true,
   "projectFilePath": "C:\\git\\Hammerhead\\Hammerhead.Server\\Hammerhead.Server.csproj",
   "expectedPackageFiles": [
+    "C:\\Users\\bndud\\.nuget\\packages\\fluentvalidation\\12.1.1\\fluentvalidation.12.1.1.nupkg.sha512",
+    "C:\\Users\\bndud\\.nuget\\packages\\fluentvalidation.dependencyinjectionextensions\\12.1.1\\fluentvalidation.dependencyinjectionextensions.12.1.1.nupkg.sha512",
     "C:\\Users\\bndud\\.nuget\\packages\\humanizer.core\\2.14.1\\humanizer.core.2.14.1.nupkg.sha512",
     "C:\\Users\\bndud\\.nuget\\packages\\microsoft.aspnetcore.openapi\\10.0.12\\microsoft.aspnetcore.openapi.10.0.12.nupkg.sha512",
     "C:\\Users\\bndud\\.nuget\\packages\\microsoft.aspnetcore.spaproxy\\10.0.12\\microsoft.aspnetcore.spaproxy.10.0.12.nupkg.sha512",
@@ -39,6 +41,7 @@
     "C:\\Users\\bndud\\.nuget\\packages\\nswag.core.yaml\\14.5.0\\nswag.core.yaml.14.5.0.nupkg.sha512",
     "C:\\Users\\bndud\\.nuget\\packages\\nswag.generation\\14.5.0\\nswag.generation.14.5.0.nupkg.sha512",
     "C:\\Users\\bndud\\.nuget\\packages\\nswag.generation.aspnetcore\\14.5.0\\nswag.generation.aspnetcore.14.5.0.nupkg.sha512",
+    "C:\\Users\\bndud\\.nuget\\packages\\sixlabors.imagesharp\\4.1.2\\sixlabors.imagesharp.4.1.2.nupkg.sha512",
     "C:\\Users\\bndud\\.nuget\\packages\\sqlitepclraw.bundle_e_sqlite3\\2.1.12\\sqlitepclraw.bundle_e_sqlite3.2.1.12.nupkg.sha512",
     "C:\\Users\\bndud\\.nuget\\packages\\sqlitepclraw.core\\2.1.12\\sqlitepclraw.core.2.1.12.nupkg.sha512",
     "C:\\Users\\bndud\\.nuget\\packages\\sqlitepclraw.lib.e_sqlite3\\2.1.12\\sqlitepclraw.lib.e_sqlite3.2.1.12.nupkg.sha512",
@@ -50,6 +53,7 @@
     "C:\\Users\\bndud\\.nuget\\packages\\system.composition.hosting\\9.0.0\\system.composition.hosting.9.0.0.nupkg.sha512",
     "C:\\Users\\bndud\\.nuget\\packages\\system.composition.runtime\\9.0.0\\system.composition.runtime.9.0.0.nupkg.sha512",
     "C:\\Users\\bndud\\.nuget\\packages\\system.composition.typedparts\\9.0.0\\system.composition.typedparts.9.0.0.nupkg.sha512",
+    "C:\\Users\\bndud\\.nuget\\packages\\system.io.hashing\\8.0.0\\system.io.hashing.8.0.0.nupkg.sha512",
     "C:\\Users\\bndud\\.nuget\\packages\\yamldotnet\\16.3.0\\yamldotnet.16.3.0.nupkg.sha512"
   ],
   "logs": []
