@@ -1,15 +1,14 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Hammerhead.Server.DTOs.Project;
 
-public record CreateStatusRequestDto(
-    string Name
-);
+public sealed record StatusRequestDto
+{
+    [Required, StringLength(256, MinimumLength = 1), RegularExpression(@".*\S.*")]
+    public required string Name { get; init; }
+}
 
-public record UpdateStatusRequestDto(
-    int StatusId,
-    string Name
-);
-
-public record StatusResponseDto(
+public sealed record StatusResponseDto(
     int StatusId,
     string Name
 );

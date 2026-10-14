@@ -40,9 +40,16 @@ public class HammerheadDbContext : DbContext
             entity.ToTable("ProjectImage");
             entity.HasKey(i => i.ImageId);
 
-            entity.Property(i => i.FilePath)
-                .HasMaxLength(512)
+            entity.Property(i => i.Data)
+                .HasColumnType("BLOB")
                 .IsRequired();
+            
+            entity.Property(i => i.ContentType)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(i => i.OriginalFileName)
+                .HasMaxLength(255);
 
             entity.HasOne<Project>()
                 .WithMany()

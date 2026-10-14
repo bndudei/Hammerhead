@@ -1,17 +1,17 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Hammerhead.Server.DTOs.Project;
 
-public record CreateTagRequestDto(
-    string Name,
-    string? Description
-);
+public sealed record TagRequestDto
+{
+    [Required, StringLength(256, MinimumLength = 1), RegularExpression(@".*\S.*")]
+    public required string Name { get; init; }
 
-public record UpdateTagRequestDto(
-    int TagId,
-    string Name,
-    string? Description
-);
+    [StringLength(1024)]
+    public string? Description { get; init; }
+}
 
-public record TagResponseDto(
+public sealed record TagResponseDto(
     int TagId,
     string Name,
     string? Description

@@ -1,21 +1,23 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Hammerhead.Server.DTOs.Project;
 
-public record CreateProjectRequestDto(
-    string Name,
-    string Description,
-    int StatusId,
-    List<int> TagIds
-);
+public sealed record ProjectRequestDto
+{
+    [Required, StringLength(256, MinimumLength = 1), RegularExpression(@".*\S.*")]
+    public required string Name { get; init; }
 
-public record UpdateProjectRequestDto(
-    int ProjectId,
-    string Name,
-    string Description,
-    int StatusId,
-    List<int> TagIds
-);
+    [Required, StringLength(2048), RegularExpression(@".*\S.*")]
+    public required string Description { get; init; }
 
-public record ProjectResponseDto(
+    [Range(1, int.MaxValue)]
+    public int StatusId { get; init; }
+
+    [Required]
+    public required List<int> TagIds { get; init; }
+}
+
+public sealed record ProjectResponseDto(
     int ProjectId,
     string Name,
     string Description,
@@ -23,5 +25,3 @@ public record ProjectResponseDto(
     string StatusName,
     List<int> TagIds
 );
-
-

@@ -1,275 +1,316 @@
-using Hammerhead.Server.Services;
 using Hammerhead.Server.DTOs.Project;
+using Hammerhead.Server.Helpers.ImageHelper;
+using Hammerhead.Server.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Hammerhead.Server.Controllers;
 
 [ApiController]
-[Route("[controller]")]
-public class ProjectController : ControllerBase
+[Route("api/projects")]
+public sealed class ProjectController(IProjectService projectService) : ControllerBase
 {
-    private readonly IProjectService _projectService;
-
-    public ProjectController(IProjectService projectService)
+    [HttpGet]
+    [ProducesResponseType(typeof(IEnumerable<ProjectResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetListProjects(CancellationToken cancellationToken)
     {
-        _projectService = projectService;
+        return Ok(await projectService.GetListProjectsAsync(cancellationToken));
     }
 
-    #region Project
-
-    [HttpGet("", Name = "GetListProjects")]
-    [ProducesResponseType(typeof(List<ProjectResponseDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetListProjects()
-    {
-        var projects = await _projectService.GetListProjectsAsync();
-        return Ok(projects);
-    }
-
-    [HttpGet("{id:int}", Name = "GetProjectById")]
+    [HttpGet("{id:int}", Name = nameof(GetProjectById))]
     [ProducesResponseType(typeof(ProjectResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetProjectById(int id)
+    public async Task<IActionResult> GetProjectById(int id, CancellationToken cancellationToken)
     {
-        var project = await _projectService.GetProjectByIdAsync(id);
-        if (project is null)
-        {
-            return NotFound();
-        }
-        return Ok(project);
+        var project = await projectService.GetProjectByIdAsync(id, cancellationToken);
+        return project is null ? NotFound() : Ok(project);
     }
 
-    [HttpPost("", Name = "CreateProject")]
+    [HttpPost]
+    [Authorize(Policy = "PortfolioAdmin")]
     [ProducesResponseType(typeof(ProjectResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CreateProject([FromBody] CreateProjectRequestDto projectRequest)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> CreateProject(
+        [FromBody] ProjectRequestDto projectRequest,
+        CancellationToken cancellationToken)
     {
-        var createdProject = await _projectService.CreateProjectAsync(projectRequest);
-        return CreatedAtAction(nameof(GetProjectById), new { id = createdProject.ProjectId }, createdProject);
+        var createdProject = await projectService.CreateProjectAsync(projectRequest, cancellationToken);
+        return CreatedAtAction(
+            nameof(GetProjectById),
+            new { id = createdProject.ProjectId },
+            createdProject);
     }
 
-    [HttpPut("update",Name = "UpdateProject")]
+    [HttpPut("{id:int}")]
+    [Authorize(Policy = "PortfolioAdmin")]
     [ProducesResponseType(typeof(ProjectResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateProject([FromBody] UpdateProjectRequestDto projectRequest)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> UpdateProject(
+        int id,
+        [FromBody] ProjectRequestDto projectRequest,
+        CancellationToken cancellationToken)
     {
-        var updatedProject = await _projectService.UpdateProjectAsync(projectRequest);
-        if (updatedProject is null)
-        {
-            return NotFound();
-        }
-        return Ok(updatedProject);
+        var updatedProject = await projectService.UpdateProjectAsync(id, projectRequest, cancellationToken);
+        return updatedProject is null ? NotFound() : Ok(updatedProject);
     }
 
-    [HttpDelete("{id:int}", Name = "DeleteProject")]
+    [HttpDelete("{id:int}")]
+    [Authorize(Policy = "PortfolioAdmin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteProject(int id)
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> DeleteProject(int id, CancellationToken cancellationToken)
     {
-        var deleted = await _projectService.DeleteProjectAsync(id);
-        if (!deleted)
-        {
-            return NotFound();
-        }
-        return NoContent();
+        var deleted = await projectService.DeleteProjectAsync(id, cancellationToken);
+        return deleted ? NoContent() : NotFound();
     }
 
-    #endregion
-
-    #region Image
-
-    [HttpGet("images",Name = "GetListImages")]
-    [ProducesResponseType(typeof(List<ImageResponseDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetListImages()
-    {
-        var images = await _projectService.GetListImagesAsync();
-        return Ok(images);
-    }
-
-    [HttpGet("{projectId:int}/images", Name = "GetListImagesByProjectId")]
-    [ProducesResponseType(typeof(List<ImageResponseDto>), StatusCodes.Status200OK)]
+    [HttpGet("{projectId:int}/images")]
+    [ProducesResponseType(typeof(IEnumerable<ImageResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetListImagesByProjectId(int projectId)
+    public async Task<IActionResult> GetListImagesByProjectId(
+        int projectId,
+        CancellationToken cancellationToken)
     {
-        if (!await _projectService.ProjectExistsAsync(projectId))
-        {
-            return NotFound();
-        }
-
-        var images = await _projectService.GetListImagesByProjectIdAsync(projectId);
-        return Ok(images);
+        return Ok(await projectService.GetListImagesByProjectIdAsync(projectId, cancellationToken));
     }
 
-    [HttpGet("images/{id:int}", Name = "GetImageById")]
+    [HttpGet("{projectId:int}/images/{imageId:int}", Name = nameof(GetImageById))]
     [ProducesResponseType(typeof(ImageResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetImageById(int id)
+    public async Task<IActionResult> GetImageById(
+        int projectId,
+        int imageId,
+        CancellationToken cancellationToken)
     {
-        var image = await _projectService.GetImageByIdAsync(id);
-        if (image is null)
-        {
-            return NotFound();
-        }
+        var image = await projectService.GetImageByIdAsync(projectId, imageId, cancellationToken);
         return Ok(image);
     }
 
-    [HttpPost("images", Name = "CreateImage")]
-    [ProducesResponseType(typeof(ImageResponseDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CreateImage([FromBody] CreateImageRequestDto imageRequest)
+    [HttpGet("{projectId:int}/images/{imageId:int}/content")]
+    [Produces("image/jpeg", "image/png")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetImageContent(
+        int projectId,
+        int imageId,
+        CancellationToken cancellationToken)
     {
-        var createdImage = await _projectService.CreateImageAsync(imageRequest);
-        return CreatedAtAction(nameof(GetImageById), new { id = createdImage.ImageId }, createdImage);
+        var content = await projectService.GetImageContentAsync(projectId, imageId, cancellationToken);
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers.CacheControl = "no-cache";
+        return File(content.Data, content.ContentType);
     }
 
-    [HttpPut("images/update", Name = "UpdateImage")]
+    [HttpPost("{projectId:int}/images")]
+    [Authorize(Policy = "PortfolioAdmin")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(ImagePolicy.MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = ImagePolicy.MaxRequestBytes)]
+    [ProducesResponseType(typeof(ImageResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> CreateImage(
+        int projectId,
+        [FromForm] UploadImageRequestDto imageRequest,
+        CancellationToken cancellationToken)
+    {
+        var createdImage = await projectService.CreateImageAsync(projectId, imageRequest, cancellationToken);
+        return CreatedAtAction(
+            nameof(GetImageById),
+            new { projectId, imageId = createdImage.ImageId },
+            createdImage);
+    }
+
+    [HttpPatch("{projectId:int}/images/{imageId:int}")]
+    [Authorize(Policy = "PortfolioAdmin")]
     [ProducesResponseType(typeof(ImageResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateImage([FromBody] UpdateImageRequestDto imageRequest)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> UpdateImage(
+        int projectId,
+        int imageId,
+        [FromBody] UpdateImageRequestDto imageRequest,
+        CancellationToken cancellationToken)
     {
-        var updatedImage = await _projectService.UpdateImageAsync(imageRequest);
-        if (updatedImage is null)
-        {
-            return NotFound();
-        }
+        var updatedImage = await projectService.UpdateImageAsync(
+            projectId,
+            imageId,
+            imageRequest,
+            cancellationToken);
         return Ok(updatedImage);
     }
 
-    [HttpDelete("images/{id:int}", Name = "DeleteImage")]
+    [HttpDelete("{projectId:int}/images/{imageId:int}")]
+    [Authorize(Policy = "PortfolioAdmin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(typeof(ProblemDetails),StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteImage(int id)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> DeleteImage(
+        int projectId,
+        int imageId,
+        CancellationToken cancellationToken)
     {
-        var deleted = await _projectService.DeleteImageAsync(id);
-        if (!deleted)
-        {
-            return NotFound();
-        }
+        await projectService.DeleteImageAsync(projectId, imageId, cancellationToken);
         return NoContent();
     }
 
-    #endregion
-
-    #region Status
-
-    [HttpGet("status",Name = "GetListStatuses")]
-    [ProducesResponseType(typeof(List<StatusResponseDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetListStatuses()
+    [HttpGet("statuses")]
+    [ProducesResponseType(typeof(IEnumerable<StatusResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetListStatuses(CancellationToken cancellationToken)
     {
-        var statuses = await _projectService.GetListStatusesAsync();
-        return Ok(statuses);
+        return Ok(await projectService.GetListStatusesAsync(cancellationToken));
     }
 
-    [HttpGet("status/{id:int}", Name = "GetStatusById")]
+    [HttpGet("statuses/{id:int}", Name = nameof(GetStatusById))]
     [ProducesResponseType(typeof(StatusResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetStatusById(int id)
+    public async Task<IActionResult> GetStatusById(int id, CancellationToken cancellationToken)
     {
-        var status = await _projectService.GetStatusByIdAsync(id);
-        if (status is null)
-        {
-            return NotFound();
-        }
-        return Ok(status);
+        var status = await projectService.GetStatusByIdAsync(id, cancellationToken);
+        return status is null ? NotFound() : Ok(status);
     }
 
-    [HttpPost("status", Name = "CreateStatus")]
+    [HttpPost("statuses")]
+    [Authorize(Policy = "PortfolioAdmin")]
     [ProducesResponseType(typeof(StatusResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CreateStatus([FromBody] CreateStatusRequestDto statusRequest)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> CreateStatus(
+        [FromBody] StatusRequestDto statusRequest,
+        CancellationToken cancellationToken)
     {
-        var createdStatus = await _projectService.CreateStatusAsync(statusRequest);
-        return CreatedAtAction(nameof(GetStatusById), new { id = createdStatus.StatusId }, createdStatus);
+        var createdStatus = await projectService.CreateStatusAsync(statusRequest, cancellationToken);
+        return CreatedAtAction(
+            nameof(GetStatusById),
+            new { id = createdStatus.StatusId },
+            createdStatus);
     }
 
-    [HttpPut("status/update", Name = "UpdateStatus")]
+    [HttpPut("statuses/{id:int}")]
+    [Authorize(Policy = "PortfolioAdmin")]
     [ProducesResponseType(typeof(StatusResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateStatus([FromBody] UpdateStatusRequestDto statusRequest)
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> UpdateStatus(
+        int id,
+        [FromBody] StatusRequestDto statusRequest,
+        CancellationToken cancellationToken)
     {
-        var updatedStatus = await _projectService.UpdateStatusAsync(statusRequest);
-        if (updatedStatus is null)
-        {
-            return NotFound();
-        }
-        return Ok(updatedStatus);
+        var updatedStatus = await projectService.UpdateStatusAsync(id, statusRequest, cancellationToken);
+        return updatedStatus is null ? NotFound() : Ok(updatedStatus);
     }
 
-    [HttpDelete("status/{id:int}", Name = "DeleteStatus")]
+    [HttpDelete("statuses/{id:int}")]
+    [Authorize(Policy = "PortfolioAdmin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteStatus(int id)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> DeleteStatus(int id, CancellationToken cancellationToken)
     {
-        var deleted = await _projectService.DeleteStatusAsync(id);
-        if (!deleted)
-        {
-            return NotFound();
-        }
-        return NoContent();
+        var deleted = await projectService.DeleteStatusAsync(id, cancellationToken);
+        return deleted ? NoContent() : NotFound();
     }
 
-    #endregion
-
-    #region Tag
-
-    [HttpGet("tag",Name = "GetListTags")]
-    [ProducesResponseType(typeof(List<TagResponseDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetListTags()
+    [HttpGet("tags")]
+    [ProducesResponseType(typeof(IEnumerable<TagResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetListTags(CancellationToken cancellationToken)
     {
-        var tags = await _projectService.GetListTagsAsync();
-        return Ok(tags);
+        return Ok(await projectService.GetListTagsAsync(cancellationToken));
     }
 
-    [HttpGet("tag/{id:int}", Name = "GetTagById")]
+    [HttpGet("tags/{id:int}", Name = nameof(GetTagById))]
     [ProducesResponseType(typeof(TagResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetTagById(int id)
+    public async Task<IActionResult> GetTagById(int id, CancellationToken cancellationToken)
     {
-        var tag = await _projectService.GetTagByIdAsync(id);
-        if (tag is null)
-        {
-            return NotFound();
-        }
-        return Ok(tag);
+        var tag = await projectService.GetTagByIdAsync(id, cancellationToken);
+        return tag is null ? NotFound() : Ok(tag);
     }
 
-    [HttpPost("tag", Name = "CreateTag")]
+    [HttpPost("tags")]
+    [Authorize(Policy = "PortfolioAdmin")]
     [ProducesResponseType(typeof(TagResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CreateTag([FromBody] CreateTagRequestDto tagRequest)
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> CreateTag(
+        [FromBody] TagRequestDto tagRequest,
+        CancellationToken cancellationToken)
     {
-        var createdTag = await _projectService.CreateTagAsync(tagRequest);
-        return CreatedAtAction(nameof(GetTagById), new { id = createdTag.TagId }, createdTag);
+        var createdTag = await projectService.CreateTagAsync(tagRequest, cancellationToken);
+        return CreatedAtAction(
+            nameof(GetTagById),
+            new { id = createdTag.TagId },
+            createdTag);
     }
 
-    [HttpPut("tag/update", Name = "UpdateTag")]
+    [HttpPut("tags/{id:int}")]
+    [Authorize(Policy = "PortfolioAdmin")]
     [ProducesResponseType(typeof(TagResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateTag([FromBody] UpdateTagRequestDto tagRequest)
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> UpdateTag(
+        int id,
+        [FromBody] TagRequestDto tagRequest,
+        CancellationToken cancellationToken)
     {
-        var updatedTag = await _projectService.UpdateTagAsync(tagRequest);
-        if (updatedTag is null)
-        {
-            return NotFound();
-        }
-        return Ok(updatedTag);
+        var updatedTag = await projectService.UpdateTagAsync(id, tagRequest, cancellationToken);
+        return updatedTag is null ? NotFound() : Ok(updatedTag);
     }
 
-    [HttpDelete("tag/{id:int}", Name = "DeleteTag")]
+    [HttpDelete("tags/{id:int}")]
+    [Authorize(Policy = "PortfolioAdmin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteTag(int id)
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> DeleteTag(int id, CancellationToken cancellationToken)
     {
-        var deleted = await _projectService.DeleteTagAsync(id);
-        if (!deleted)
-        {
-            return NotFound();
-        }
-        return NoContent();
+        var deleted = await projectService.DeleteTagAsync(id, cancellationToken);
+        return deleted ? NoContent() : NotFound();
     }
 
-    #endregion
+    [HttpPut("{projectId:int}/tags")]
+    [Authorize(Policy = "PortfolioAdmin")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> SetProjectTags(
+        int projectId,
+        [FromBody] List<int> tagIds,
+        CancellationToken cancellationToken)
+    {
+        await projectService.SetProjectTagsAsync(projectId, tagIds, cancellationToken);
+        return NoContent();
+    }
 }
