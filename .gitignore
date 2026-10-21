@@ -1,3 +1,10 @@
 .vs/
 
 IgnoredContent/
+
+Hammerhead.Server/bin/
+Hammerhead.Server/obj/
+Hammerhead.Server.csproj.user
+
+Hammerhead.Server.Tests/bin/
+Hammerhead.Server.Tests/obj/
