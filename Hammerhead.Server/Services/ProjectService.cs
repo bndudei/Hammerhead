@@ -180,6 +180,8 @@ public class ProjectService(
         return await _db.Images
             .AsNoTracking()
             .Where(i => i.ProjectId == projectId)
+            .OrderByDescending(i => i.IsPrimary)
+            .ThenBy(i => i.ImageId)
             .Select(i => new ImageResponseDto(
                 i.ImageId,
                 i.ProjectId,
@@ -187,8 +189,6 @@ public class ProjectService(
                 i.OriginalFileName,
                 i.ByteLength,
                 i.IsPrimary))
-            .OrderByDescending(i => i.IsPrimary)
-            .ThenBy(i => i.ImageId)
             .ToListAsync(cancellationToken);
     }
 
