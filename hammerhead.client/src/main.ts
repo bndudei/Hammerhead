@@ -1,13 +1,15 @@
-import './assets/main.css'
+import "./assets/main.css";
 
-import { createApp } from 'vue'
-import { createPinia } from 'pinia'
-import PrimeVue from 'primevue/config'
-import App from './App.vue'
+import { createApp } from "vue";
+import { createPinia } from "pinia";
+import ToastService from "primevue/toastservice";
+import PrimeVue from "primevue/config";
+import App from "./App.vue";
 
-const app = createApp(App)
+const app = createApp(App);
+app.use(ToastService);
 
-app.use(createPinia())
-app.use(PrimeVue, { ripple: true })
+app.use(createPinia());
+app.use(PrimeVue, { ripple: true });
 
-app.mount('#app')
+app.mount("#app");

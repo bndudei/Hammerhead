@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Button from "primevue/button";
+import Toast from "primevue/toast";
 </script>
 
 <template>
@@ -11,13 +12,14 @@ import Button from "primevue/button";
         This frontend includes PrimeVue, PrimeIcons, Pinia, and Tailwind styling, and is configured
         to proxy API requests through the ASP.NET backend.
       </p>
-
+      <img :src="`/api/projects/2/images/1/content`" :alt="`Image for proj`" loading="lazy" />
       <div class="mt-8 flex gap-4">
         <Button label="Primary action" class="p-button-success" />
         <Button label="Secondary" severity="secondary" outlined />
       </div>
     </div>
   </main>
+  <Toast />
 </template>
 
 <style scoped></style>

@@ -1,0 +1,111 @@
+<template>
+  <div class="my-4 mx-2">
+    <!-- Loading state -->
+    <div v-if="isLoading">
+      <p>Loading...</p>
+    </div>
+
+    <!-- Error state -->
+    <div v-else-if="errorMessage">
+      <p>{{ errorMessage }}</p>
+    </div>
+
+    <!-- Success state -->
+    <CrudPage
+      v-else
+      page-title="Project Tags"
+      :items="items"
+      :config="columns"
+      :readOnly="false"
+      @save="onSave"
+      @delete="onDelete"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref } from "vue";
+import CrudPage from "@/components/shared/CrudPage.vue";
+import { ProjectClient, type TagRequestDto, type TagResponseDto } from "@/api/client";
+import { useToast } from "primevue/usetoast";
+
+const toast = useToast();
+
+interface TagItem {
+  id: number;
+  name: string;
+  description: string;
+}
+
+const columns = [
+  { field: "name", header: "Name", type: "text", sortable: true },
+  { field: "description", header: "Description", type: "text", sortable: true },
+];
+
+const items = ref<TagItem[]>([]);
+const isLoading = ref(false);
+const errorMessage = ref("");
+
+const client = new ProjectClient("");
+
+const toTagItem = (tag: TagResponseDto): TagItem => ({
+  id: tag.tagId ?? 0,
+  name: tag.name ?? "",
+  description: tag.description ?? "",
+});
+
+const getErrorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : "Request failure, please retry.";
+
+async function loadTags() {
+  isLoading.value = true;
+  errorMessage.value = "";
+  try {
+    const tags = await client.getListTags();
+    // Map to TagItem to ensure generic CRUD table has an 'id' field and nullable fields have reasonable defaults
+    items.value = (tags ?? []).map(toTagItem);
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error);
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+async function onSave(item: TagItem) {
+  isLoading.value = true;
+  try {
+    const tagRequest: TagRequestDto = {
+      name: item.name,
+      description: item.description,
+    };
+    await client.updateTag(item.id, tagRequest);
+    toast.add({ severity: "success", summary: "Success", detail: "Tag saved successfully." });
+    await loadTags();
+  } catch (error) {
+    console.error("Error saving tag:", error);
+    toast.add({ severity: "error", summary: "Error", detail: "Failed to save tag." });
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+async function onDelete(item: TagItem) {
+  isLoading.value = true;
+  try {
+    await client.deleteTag(item.id);
+    toast.add({ severity: "success", summary: "Success", detail: "Tag deleted successfully." });
+    await loadTags();
+  } catch (error) {
+    console.error("Error deleting tag:", error);
+    toast.add({ severity: "error", summary: "Error", detail: "Failed to delete tag." });
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+onMounted(() => {
+  loadTags();
+});
+</script>
+
+<style scoped></style>
