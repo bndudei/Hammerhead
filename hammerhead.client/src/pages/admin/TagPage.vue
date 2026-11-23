@@ -16,7 +16,7 @@
       page-title="Project Tags"
       :items="items"
       :config="columns"
-      :readOnly="false"
+      :readOnly="!isAdmin"
       @save="onSave"
       @delete="onDelete"
     />
@@ -24,15 +24,19 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import CrudPage from "@/components/shared/CrudPage.vue";
-import { ProjectClient, type TagRequestDto, type TagResponseDto } from "@/api/client";
+import { type TagRequestDto, type TagResponseDto } from "@/api/client";
 import { useToast } from "primevue/usetoast";
+import { createProjectClient } from "@/api/projectClient";
+import { useDemoRoleStore } from "@/stores/demoRole";
 
 const toast = useToast();
+const client = createProjectClient();
+const roleStore = useDemoRoleStore();
 
 interface TagItem {
-  id: number;
+  id?: number;
   name: string;
   description: string;
 }
@@ -45,11 +49,10 @@ const columns = [
 const items = ref<TagItem[]>([]);
 const isLoading = ref(false);
 const errorMessage = ref("");
-
-const client = new ProjectClient("");
+const isAdmin = computed(() => roleStore.role === "Admin");
 
 const toTagItem = (tag: TagResponseDto): TagItem => ({
-  id: tag.tagId ?? 0,
+  id: tag.tagId,
   name: tag.name ?? "",
   description: tag.description ?? "",
 });
@@ -78,7 +81,11 @@ async function onSave(item: TagItem) {
       name: item.name,
       description: item.description,
     };
-    await client.updateTag(item.id, tagRequest);
+    if (item.id === undefined) {
+      await client.createTag(tagRequest);
+    } else {
+      await client.updateTag(item.id, tagRequest);
+    }
     toast.add({ severity: "success", summary: "Success", detail: "Tag saved successfully." });
     await loadTags();
   } catch (error) {
@@ -90,6 +97,7 @@ async function onSave(item: TagItem) {
 }
 
 async function onDelete(item: TagItem) {
+  if (item.id === undefined) return;
   isLoading.value = true;
   try {
     await client.deleteTag(item.id);

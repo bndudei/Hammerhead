@@ -5,11 +5,13 @@ import { createPinia } from "pinia";
 import ToastService from "primevue/toastservice";
 import PrimeVue from "primevue/config";
 import App from "./App.vue";
+import router from "./router";
 
 const app = createApp(App);
 app.use(ToastService);
 
 app.use(createPinia());
 app.use(PrimeVue, { ripple: true });
+app.use(router);
 
 app.mount("#app");

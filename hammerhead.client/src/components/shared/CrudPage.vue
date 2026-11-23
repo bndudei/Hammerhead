@@ -13,19 +13,28 @@
     </div>
 
     <DataTable :value="items" dataKey="id" responsiveLayout="scroll">
-      <Column
-        v-for="col in config"
-        :key="col.field"
-        :field="col.field"
-        :header="col.header"
-        :sortable="col.sortable"
-      >
-        <template #body="slotProps" v-if="col.type === 'boolean'">
-          <Tag :severity="slotProps.data[col.field] ? 'success' : 'danger'">
-            {{ slotProps.data[col.field] ? "Yes" : "No" }}
-          </Tag>
-        </template>
-      </Column>
+      <template v-for="col in config" :key="col.field">
+        <Column
+          v-if="!col.formOnly"
+          :field="col.field"
+          :header="col.header"
+          :sortable="col.sortable"
+        >
+          <template #body="slotProps">
+            <img
+              v-if="col.type === 'image' && slotProps.data[col.field]"
+              :src="slotProps.data[col.field]"
+              :alt="col.altField ? slotProps.data[col.altField] : col.header"
+              class="h-16 w-16 rounded object-cover"
+              loading="lazy"
+            />
+            <Tag v-else-if="col.type === 'boolean'" :severity="slotProps.data[col.field] ? 'success' : 'danger'">
+              {{ slotProps.data[col.field] ? "Yes" : "No" }}
+            </Tag>
+            <template v-else-if="col.type !== 'image'">{{ slotProps.data[col.field] }}</template>
+          </template>
+        </Column>
+      </template>
 
       <Column
         v-if="!readOnly"
@@ -60,28 +69,39 @@
       class="p-fluid"
     >
       <div v-for="col in config" :key="col.field" class="field mb-4">
-        <template v-if="!col.readonly">
+        <template v-if="!col.readonly && (!col.createOnly || !selectedItem.id)">
           <label :for="col.field" class="font-bold block mb-2">{{ col.header }}</label>
 
           <InputText
             v-if="col.type === 'text'"
             :id="col.field"
-            v-model.trim="selectedItem[col.field]"
+            :model-value="getTextValue(col.field)"
+            @update:model-value="setFieldValue(col.field, $event?.trim() ?? '')"
             required
             autofocus
           />
           <InputNumber
             v-else-if="col.type === 'number'"
             :id="col.field"
-            v-model="selectedItem[col.field]"
+            :model-value="getNumberValue(col.field)"
+            @update:model-value="setFieldValue(col.field, $event)"
           />
           <ToggleSwitch
             v-else-if="col.type === 'boolean'"
             :id="col.field"
-            v-model="selectedItem[col.field]"
+            :model-value="getBooleanValue(col.field)"
+            @update:model-value="setFieldValue(col.field, $event)"
+          />
+          <input
+            v-else-if="col.type === 'file'"
+            :id="col.field"
+            type="file"
+            :accept="col.accept"
+            @change="setFileValue(col.field, $event)"
           />
         </template>
       </div>
+      <small v-if="validationError" class="text-red-500">{{ validationError }}</small>
 
       <template #footer>
         <Button label="Cancel" icon="pi pi-times" text @click="hideItemDialog" />
@@ -117,7 +137,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts" generic="T extends object">
 import { computed, ref } from "vue";
 import Button from "primevue/button";
 import Column from "primevue/column";
@@ -128,61 +148,111 @@ import InputText from "primevue/inputtext";
 import Tag from "primevue/tag";
 import ToggleSwitch from "primevue/toggleswitch";
 
-const props = defineProps({
-  pageTitle: {
-    type: String,
-    default: "",
-  },
-  items: {
-    type: Array,
-    required: true,
-  },
-  config: {
-    type: Array,
-    required: true,
-  },
-  readOnly: {
-    type: Boolean,
-    default: true,
-  },
+interface CrudColumn {
+  field: string;
+  header: string;
+  type?: string;
+  sortable?: boolean;
+  readonly?: boolean;
+  formOnly?: boolean;
+  createOnly?: boolean;
+  requiredOnCreate?: boolean;
+  accept?: string;
+  altField?: string;
+}
+
+type CrudValue = string | number | boolean | File | number[] | null | undefined;
+type CrudRecord = Record<string, CrudValue> & { id?: number | string };
+
+const props = withDefaults(defineProps<{
+  pageTitle?: string;
+  items: T[];
+  config: CrudColumn[];
+  readOnly?: boolean;
+}>(), {
+  pageTitle: "",
+  readOnly: true,
 });
 
-const emit = defineEmits(["save", "delete"]);
+const emit = defineEmits<{
+  save: [item: T];
+  delete: [item: T];
+}>();
 
 const itemDialogVisible = ref(false);
 const deleteDialogVisible = ref(false);
-const selectedItem = ref({});
+const selectedItem = ref<CrudRecord>({});
+const validationError = ref("");
 
 const dialogTitle = computed(() => (selectedItem.value.id ? "Edit Item" : "Add Item"));
 
-const hideItemDialog = () => {
-  itemDialogVisible.value = false;
+const getTextValue = (field: string) => {
+  const value = selectedItem.value[field];
+  return typeof value === "string" ? value : "";
 };
 
-const showItemDialog = (item) => {
+const getNumberValue = (field: string) => {
+  const value = selectedItem.value[field];
+  return typeof value === "number" ? value : null;
+};
+
+const getBooleanValue = (field: string) => selectedItem.value[field] === true;
+
+const setFieldValue = (field: string, value: CrudValue) => {
+  selectedItem.value[field] = value;
+};
+
+const hideItemDialog = () => {
+  itemDialogVisible.value = false;
+  validationError.value = "";
+};
+
+const showItemDialog = (item?: T) => {
+  validationError.value = "";
   if (item) {
-    selectedItem.value = { ...item };
+    selectedItem.value = Object.assign({}, item) as CrudRecord;
   } else {
-    selectedItem.value = props.config.reduce((newItem, col) => {
-      newItem[col.field] = col.type === "boolean" ? false : col.type === "number" ? 0 : "";
+    selectedItem.value = props.config.reduce<CrudRecord>((newItem, col) => {
+      newItem[col.field] =
+        col.type === "boolean" ? false : col.type === "number" ? 0 : col.type === "file" ? null : "";
       return newItem;
     }, {});
   }
   itemDialogVisible.value = true;
 };
 
+const setFileValue = (field: string, event: Event) => {
+  if (!(event.target instanceof HTMLInputElement)) {
+    return;
+  }
+  selectedItem.value[field] = event.target.files?.[0] ?? null;
+  validationError.value = "";
+};
+
 const saveItem = () => {
-  emit("save", { ...selectedItem.value });
+  const missingRequiredFile = props.config.find(
+    (col) =>
+      col.type === "file" &&
+      col.requiredOnCreate &&
+      !selectedItem.value.id &&
+      !selectedItem.value[col.field],
+  );
+  if (missingRequiredFile) {
+    validationError.value = `${missingRequiredFile.header} is required.`;
+    return;
+  }
+
+  emit("save", { ...selectedItem.value } as T);
   hideItemDialog();
 };
 
-const confirmDeleteItem = (item) => {
-  selectedItem.value = { ...item };
+const confirmDeleteItem = (item: T) => {
+  selectedItem.value = Object.assign({}, item) as CrudRecord;
   deleteDialogVisible.value = true;
 };
 
 const deleteItem = () => {
-  emit("delete", { ...selectedItem.value });
+  emit("delete", { ...selectedItem.value } as T);
   deleteDialogVisible.value = false;
 };
 </script>
