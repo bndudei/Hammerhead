@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import Button from "primevue/button";
 import Toast from "primevue/toast";
+import ConfirmDialog from "primevue/confirmdialog";
 import { RouterView } from "vue-router";
 import NavBar from "./components/shared/NavBar.vue";
 import Footer from "./components/shared/Footer.vue";
@@ -18,7 +18,8 @@ import Footer from "./components/shared/Footer.vue";
   <footer>
     <Footer />
   </footer>
-  <Toast />
+  <Toast position="bottom-right" />
+  <ConfirmDialog />
 </template>
 
 <style scoped></style>

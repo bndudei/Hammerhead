@@ -1,27 +1,117 @@
 @import 'tailwindcss';
+@import 'tailwindcss-primeui';
 @import 'primeicons/primeicons.css';
 
-:root {
-  font-family: Inter, 'Segoe UI', sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-  color: rgba(255, 255, 255, 0.87);
-  background: #020817;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@theme {
+  --color-*: initial;
+  --color-bg: #F4EFE6;
+  --color-surface: #FBF8F2;
+  --color-ink: #2A211B;
+  --color-muted: #6B5E52;
+  --color-line: #D9CFBF;
+  --color-accent: #7A4A21;
+  --color-accent-hover: #5F3718;
+  --color-on-accent: #FFFFFF;
+  --color-ok: #2F6B3F;
+  --color-ok-bg: #E3EFE5;
+  --color-warn: #7A5A12;
+  --color-warn-bg: #F4EAD0;
+  --color-bad: #9B2C2C;
+  --color-bad-bg: #F5E1E0;
+  --color-action-edit: #2563EB;
+
+  --font-display: 'Archivo Variable', 'Arial Narrow', sans-serif;
+  --font-sans: 'Source Sans 3 Variable', system-ui, sans-serif;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --container-page: 80rem;
 }
 
-html,
-body,
-#app {
-  min-height: 100%;
-  height: 100%;
+html {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+html, body, #app {
+  min-height: 100dvh;
   margin: 0;
 }
 
-body {
-  min-height: 100vh;
-  background: #020817;
+#app {
+  display: flex;
+  flex-direction: column;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  font-weight: 700;
+  font-stretch: 90%;
+}
+
+h2 {
+  font-size: clamp(1.75rem, 3vw, 2.375rem);
+  font-weight: 650;
+}
+
+h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+a {
+  color: var(--color-accent);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--color-accent-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.p-toast {
+  bottom: 1.5rem;
+  right: 1.5rem;
+  pointer-events: none;
+}
+
+.p-toast-message {
+  pointer-events: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-left-width: 3px;
+  border-left-color: var(--color-ok);
+  border-radius: 4px;
+  color: var(--color-ink);
+}
+
+.p-toast-message-error {
+  border-left-color: var(--color-bad);
 }

@@ -15,3 +15,6 @@ The following steps were used to generate this project:
 - Update proxy endpoint to be the backend server endpoint.
 - Add project to the startup projects list.
 - Write this file.
+
+## UI
+- Applied the Walnut & Linen presentation to the existing admin CRUD pages.

@@ -1,18 +1,22 @@
 <template>
-  <div class="card">
-    <div class="flex items-center mb-2">
-      <h2>{{ pageTitle }}</h2>
+  <div>
+    <div class="mb-6 flex items-center justify-between gap-4">
+      <h2 class="text-[30px]">{{ pageTitle }}</h2>
       <Button
         v-if="!readOnly"
         label="Add New"
         icon="pi pi-plus"
-        severity="success"
-        class="ml-auto"
         @click="showItemDialog()"
       />
     </div>
 
-    <DataTable :value="items" dataKey="id" responsiveLayout="scroll">
+    <DataTable
+      :value="items"
+      dataKey="id"
+      size="small"
+      responsiveLayout="scroll"
+      class="crud-table bg-surface"
+    >
       <template v-for="col in config" :key="col.field">
         <Column
           v-if="!col.formOnly"
@@ -25,9 +29,16 @@
               v-if="col.type === 'image' && slotProps.data[col.field]"
               :src="slotProps.data[col.field]"
               :alt="col.altField ? slotProps.data[col.altField] : col.header"
-              class="h-16 w-16 rounded object-cover"
+              class="h-[42px] w-[56px] rounded-sm object-cover"
               loading="lazy"
             />
+            <span
+              v-else-if="col.type === 'status'"
+              class="status-label"
+              :class="getStatusClass(slotProps.data[col.field])"
+            >
+              {{ slotProps.data[col.field] || "Unknown" }}
+            </span>
             <Tag v-else-if="col.type === 'boolean'" :severity="slotProps.data[col.field] ? 'success' : 'danger'">
               {{ slotProps.data[col.field] ? "Yes" : "No" }}
             </Tag>
@@ -38,39 +49,52 @@
 
       <Column
         v-if="!readOnly"
-        header="Actions"
         :exportable="false"
-        style="min-width: 12rem"
+        header-class="actions-column"
+        body-class="actions-column"
+        :body-style="{ textAlign: 'right' }"
+        style="min-width: 7rem"
       >
+        <template #header>
+          <span class="w-full text-right">Actions</span>
+        </template>
         <template #body="slotProps">
-          <Button
-            icon="pi pi-pencil"
-            outlined
-            rounded
-            class="mr-2"
-            @click="showItemDialog(slotProps.data)"
-          />
-          <Button
-            icon="pi pi-trash"
-            outlined
-            rounded
-            severity="danger"
-            @click="confirmDeleteItem(slotProps.data)"
-          />
+          <div class="flex justify-end gap-1">
+            <Button
+              v-tooltip.top="'Edit'"
+              title="Edit"
+              icon="pi pi-pencil"
+              text
+              rounded
+              class="crud-action edit-action"
+              :aria-label="`Edit ${getItemName(slotProps.data)}`"
+              @click="showItemDialog(slotProps.data)"
+            />
+            <Button
+              v-tooltip.top="'Delete'"
+              title="Delete"
+              icon="pi pi-trash"
+              text
+              rounded
+              class="crud-action delete-action"
+              :aria-label="`Delete ${getItemName(slotProps.data)}`"
+              @click="confirmDeleteItem(slotProps.data)"
+            />
+          </div>
         </template>
       </Column>
     </DataTable>
 
     <Dialog
       v-model:visible="itemDialogVisible"
-      :style="{ width: '450px' }"
+      :style="{ width: '28rem' }"
       :header="dialogTitle"
       :modal="true"
-      class="p-fluid"
+      class="crud-dialog p-fluid"
     >
-      <div v-for="col in config" :key="col.field" class="field mb-4">
+      <div v-for="col in config" :key="col.field" class="field mb-5">
         <template v-if="!col.readonly && (!col.createOnly || !selectedItem.id)">
-          <label :for="col.field" class="font-bold block mb-2">{{ col.header }}</label>
+          <label :for="col.field" class="mb-2 block text-[15px] font-semibold">{{ col.header }}</label>
 
           <InputText
             v-if="col.type === 'text'"
@@ -84,6 +108,25 @@
             v-else-if="col.type === 'number'"
             :id="col.field"
             :model-value="getNumberValue(col.field)"
+            @update:model-value="setFieldValue(col.field, $event)"
+          />
+          <Select
+            v-else-if="col.type === 'select'"
+            :id="col.field"
+            :model-value="getNumberValue(col.field)"
+            :options="col.options"
+            option-label="label"
+            option-value="value"
+            @update:model-value="setFieldValue(col.field, $event)"
+          />
+          <MultiSelect
+            v-else-if="col.type === 'multiselect'"
+            :id="col.field"
+            :model-value="getNumberArrayValue(col.field)"
+            :options="col.options"
+            option-label="label"
+            option-value="value"
+            display="chip"
             @update:model-value="setFieldValue(col.field, $event)"
           />
           <ToggleSwitch
@@ -101,37 +144,14 @@
           />
         </template>
       </div>
-      <small v-if="validationError" class="text-red-500">{{ validationError }}</small>
+      <small v-if="validationError" class="flex items-center gap-2 text-bad">
+        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+        {{ validationError }}
+      </small>
 
       <template #footer>
         <Button label="Cancel" icon="pi pi-times" text @click="hideItemDialog" />
         <Button label="Save" icon="pi pi-check" @click="saveItem" />
-      </template>
-    </Dialog>
-
-    <Dialog
-      v-model:visible="deleteDialogVisible"
-      :style="{ width: '450px' }"
-      header="Confirm"
-      :modal="true"
-    >
-      <div class="flex items-center gap-4">
-        <i class="pi pi-exclamation-triangle text-3xl text-red-500" />
-        <span>Are you sure you want to delete this item?</span>
-      </div>
-      <template #footer>
-        <Button
-          label="No"
-          icon="pi pi-times"
-          text
-          @click="deleteDialogVisible = false"
-        />
-        <Button
-          label="Yes"
-          icon="pi pi-check"
-          severity="danger"
-          @click="deleteItem"
-        />
       </template>
     </Dialog>
   </div>
@@ -145,8 +165,11 @@ import DataTable from "primevue/datatable";
 import Dialog from "primevue/dialog";
 import InputNumber from "primevue/inputnumber";
 import InputText from "primevue/inputtext";
+import MultiSelect from "primevue/multiselect";
+import Select from "primevue/select";
 import Tag from "primevue/tag";
 import ToggleSwitch from "primevue/toggleswitch";
+import { useConfirm } from "primevue/useconfirm";
 
 interface CrudColumn {
   field: string;
@@ -159,6 +182,7 @@ interface CrudColumn {
   requiredOnCreate?: boolean;
   accept?: string;
   altField?: string;
+  options?: Array<{ label: string; value: string | number }>;
 }
 
 type CrudValue = string | number | boolean | File | number[] | null | undefined;
@@ -180,9 +204,9 @@ const emit = defineEmits<{
 }>();
 
 const itemDialogVisible = ref(false);
-const deleteDialogVisible = ref(false);
 const selectedItem = ref<CrudRecord>({});
 const validationError = ref("");
+const confirm = useConfirm();
 
 const dialogTitle = computed(() => (selectedItem.value.id ? "Edit Item" : "Add Item"));
 
@@ -197,6 +221,24 @@ const getNumberValue = (field: string) => {
 };
 
 const getBooleanValue = (field: string) => selectedItem.value[field] === true;
+
+const getNumberArrayValue = (field: string) => {
+  const value = selectedItem.value[field];
+  return Array.isArray(value) ? value.filter((item): item is number => typeof item === "number") : [];
+};
+
+const getItemName = (item: CrudRecord) => {
+  const name = item.name;
+  return typeof name === "string" && name ? name : "item";
+};
+
+const getStatusClass = (status: unknown) => {
+  const value = typeof status === "string" ? status.toLowerCase() : "";
+  if (value.includes("complete")) return "status-ok";
+  if (value.includes("progress")) return "status-warn";
+  if (value.includes("error") || value.includes("cancel")) return "status-bad";
+  return "status-unknown";
+};
 
 const setFieldValue = (field: string, value: CrudValue) => {
   selectedItem.value[field] = value;
@@ -230,6 +272,18 @@ const setFileValue = (field: string, event: Event) => {
 };
 
 const saveItem = () => {
+  const nameValue = selectedItem.value.name;
+  const missingRequiredText = props.config.find(
+    (col) =>
+      col.type === "text" &&
+      col.field === "name" &&
+      (typeof nameValue !== "string" || !nameValue.trim()),
+  );
+  if (missingRequiredText) {
+    validationError.value = `${missingRequiredText.header} is required.`;
+    return;
+  }
+
   const missingRequiredFile = props.config.find(
     (col) =>
       col.type === "file" &&
@@ -248,11 +302,130 @@ const saveItem = () => {
 
 const confirmDeleteItem = (item: T) => {
   selectedItem.value = Object.assign({}, item) as CrudRecord;
-  deleteDialogVisible.value = true;
-};
-
-const deleteItem = () => {
-  emit("delete", { ...selectedItem.value } as T);
-  deleteDialogVisible.value = false;
+  const name = getItemName(selectedItem.value);
+  confirm.require({
+    message: `Delete ${props.pageTitle === "Projects" ? "project" : "item"} '${name}'? This cannot be undone.`,
+    header: "Confirm deletion",
+    icon: "pi pi-exclamation-triangle",
+    acceptLabel: "Delete",
+    rejectLabel: "Cancel",
+    acceptClass: "p-button-danger",
+    accept: () => {
+      emit("delete", { ...selectedItem.value } as T);
+    },
+  });
 };
 </script>
+
+<style scoped>
+:deep(.crud-table) {
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+:deep(.p-datatable-header),
+:deep(.p-datatable-thead > tr > th) {
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--color-line);
+  padding: 12px 16px;
+}
+
+:deep(.p-datatable-tbody > tr > td) {
+  font-size: 15px;
+  border-bottom: 1px solid var(--color-line);
+  padding: 12px 16px;
+}
+
+:deep(.p-datatable-tbody > tr:last-child > td) {
+  border-bottom: 0;
+}
+
+:deep(.actions-column .p-datatable-column-header-content) {
+  justify-content: flex-end;
+}
+
+:deep(.p-datatable-tbody > tr:hover) {
+  background: var(--color-surface);
+}
+
+:deep(.crud-dialog) {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+}
+
+:deep(.p-dialog-title) {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+:deep(.p-inputtext),
+:deep(.p-select),
+:deep(.p-multiselect),
+:deep(.p-inputnumber-input) {
+  min-height: 44px;
+  background: var(--color-bg);
+  border-color: var(--color-line);
+  border-radius: 4px;
+}
+
+.status-label {
+  display: inline-flex;
+  border-radius: 2px;
+  padding: 2px 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.status-ok {
+  color: var(--color-ok);
+  background: var(--color-ok-bg);
+}
+
+.status-warn {
+  color: var(--color-warn);
+  background: var(--color-warn-bg);
+}
+
+.status-bad {
+  color: var(--color-bad);
+  background: var(--color-bad-bg);
+}
+
+.status-unknown {
+  color: var(--color-ink);
+  background: var(--color-line);
+}
+
+.crud-action {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+:deep(.crud-action .p-button-icon) {
+  font-size: 1.125rem;
+}
+
+.edit-action {
+  color: var(--color-action-edit);
+}
+
+.delete-action {
+  color: var(--color-bad);
+}
+
+.crud-action:hover {
+  background: var(--color-bg);
+}
+
+.delete-action:hover {
+  background: var(--color-bad-bg);
+  color: var(--color-bad);
+}
+</style>

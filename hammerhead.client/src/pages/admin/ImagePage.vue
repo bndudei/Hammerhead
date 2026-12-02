@@ -1,11 +1,11 @@
 <template>
-  <div class="my-4 mx-2">
+  <div class="mx-auto w-full max-w-(--container-page) px-6 py-10 md:px-10">
     <div class="mb-4">
-      <label for="project" class="mr-2 font-bold">Project</label>
+      <label for="project" class="mr-3 text-[15px] font-semibold">Project</label>
       <select
         id="project"
         v-model.number="selectedProjectId"
-        class="rounded border px-3 py-2"
+        class="min-h-11 rounded-sm border border-line bg-bg px-3 py-2 text-ink"
         :disabled="isLoading || projects.length === 0"
         @change="loadImages"
       >

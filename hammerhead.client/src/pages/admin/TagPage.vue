@@ -1,5 +1,5 @@
 <template>
-  <div class="my-4 mx-2">
+  <div class="mx-auto w-full max-w-(--container-page) px-6 py-10 md:px-10">
     <!-- Loading state -->
     <div v-if="isLoading">
       <p>Loading...</p>

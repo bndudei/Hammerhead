@@ -14,9 +14,13 @@
     <PackageJsonScriptsLintOxlint Condition="$(PackageJsonScriptsLintOxlint) == ''">oxlint . --fix</PackageJsonScriptsLintOxlint>
     <PackageJsonScriptsLintEslint Condition="$(PackageJsonScriptsLintEslint) == ''">eslint . --fix --cache</PackageJsonScriptsLintEslint>
     <PackageJsonScriptsApiGenerate Condition="$(PackageJsonScriptsApiGenerate) == ''">cd ../Hammerhead.Server &amp;&amp; dotnet tool restore &amp;&amp; dotnet nswag run nswag.json</PackageJsonScriptsApiGenerate>
+    <PackageJsonDependenciesFontsourceVariableArchivo Condition="$(PackageJsonDependenciesFontsourceVariableArchivo) == ''">^5.3.0</PackageJsonDependenciesFontsourceVariableArchivo>
+    <PackageJsonDependenciesFontsourceVariableSourceSans3 Condition="$(PackageJsonDependenciesFontsourceVariableSourceSans3) == ''">^5.3.1</PackageJsonDependenciesFontsourceVariableSourceSans3>
+    <PackageJsonDependenciesPrimeuixThemes Condition="$(PackageJsonDependenciesPrimeuixThemes) == ''">^3.1.1</PackageJsonDependenciesPrimeuixThemes>
     <PackageJsonDependenciesPinia Condition="$(PackageJsonDependenciesPinia) == ''">^3.0.3</PackageJsonDependenciesPinia>
     <PackageJsonDependenciesPrimeicons Condition="$(PackageJsonDependenciesPrimeicons) == ''">^7.0.0</PackageJsonDependenciesPrimeicons>
     <PackageJsonDependenciesPrimevue Condition="$(PackageJsonDependenciesPrimevue) == ''">^4.3.7</PackageJsonDependenciesPrimevue>
+    <PackageJsonDependenciesTailwindcssPrimeui Condition="$(PackageJsonDependenciesTailwindcssPrimeui) == ''">^0.6.1</PackageJsonDependenciesTailwindcssPrimeui>
     <PackageJsonDependenciesVue Condition="$(PackageJsonDependenciesVue) == ''">^3.5.42</PackageJsonDependenciesVue>
     <PackageJsonDependenciesVueRouter Condition="$(PackageJsonDependenciesVueRouter) == ''">^4.5.1</PackageJsonDependenciesVueRouter>
     <PackageJsonDevdependenciesPlaywrightTest Condition="$(PackageJsonDevdependenciesPlaywrightTest) == ''">^1.63.0</PackageJsonDevdependenciesPlaywrightTest>

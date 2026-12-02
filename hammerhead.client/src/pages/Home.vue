@@ -1,5 +1,7 @@
-<template></template>
+<template><div /></template>
 
-<script setup></script>
+<script setup lang="ts">
+defineOptions({ name: "HomePage" });
+</script>
 
 <style scoped></style>

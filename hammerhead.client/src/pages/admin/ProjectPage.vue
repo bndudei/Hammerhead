@@ -1,5 +1,5 @@
 <template>
-  <div class="my-4 mx-2">
+  <div class="mx-auto w-full max-w-(--container-page) px-6 py-10 md:px-10">
     <!-- Loading state -->
     <div v-if="isLoading">
       <p>Loading...</p>
@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, readonly, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import CrudPage from "@/components/shared/CrudPage.vue";
 import {
   type ProjectRequestDto,
@@ -47,6 +47,7 @@ interface ProjectItem {
   statusId: number;
   statusName: string;
   tagIds: number[];
+  previewUrl: string;
 }
 
 const items = ref<ProjectItem[]>([]);
@@ -68,11 +69,12 @@ const tagOptions = computed(() =>
   ),
 );
 
-const columns = [
+const columns = computed(() => [
+  { field: "previewUrl", header: "Preview", type: "image", altField: "name", readonly: true, sortable: false },
   { field: "name", header: "Name", type: "text", sortable: true },
   { field: "description", header: "Description", type: "text", sortable: true },
-  { field: "statusName", header: "Status", type: "text", readonly: true },
-  { field: "tagIds", header: "Tags", type: "text", readonly: false },
+  { field: "statusName", header: "Status", type: "status", readonly: true },
+  { field: "tagIds", header: "Tags", type: "text", readonly: true },
 
   // Form fields
   {
@@ -89,7 +91,7 @@ const columns = [
     formOnly: true,
     options: tagOptions.value,
   },
-];
+]);
 
 const toProjectItem = (project: ProjectResponseDto): ProjectItem => ({
   id: project.projectId,
@@ -98,7 +100,23 @@ const toProjectItem = (project: ProjectResponseDto): ProjectItem => ({
   statusId: project.statusId ?? 0,
   statusName: project.statusName ?? "",
   tagIds: project.tagIds ?? [],
+  previewUrl: "",
 });
+
+async function loadProjectPreviews(projectItems: ProjectItem[]) {
+  await Promise.all(projectItems.map(async (item) => {
+    if (item.id === undefined) return;
+    try {
+      const images = await client.getListImagesByProjectId(item.id);
+      const primary = (images ?? []).find((image) => image.isPrimary) ?? images?.[0];
+      if (primary?.imageId != null) {
+        item.previewUrl = `/api/projects/${item.id}/images/${primary.imageId}/content`;
+      }
+    } catch {
+      item.previewUrl = "";
+    }
+  }));
+}
 
 const getErrorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "Request failure, please retry.";
@@ -109,6 +127,7 @@ async function loadProjects() {
   try {
     const projects = await client.getListProjects();
     items.value = (projects ?? []).map(toProjectItem);
+    await loadProjectPreviews(items.value);
   } catch (error) {
     errorMessage.value = getErrorMessage(error);
   } finally {
@@ -130,6 +149,7 @@ async function loadInitialData() {
     statuses.value = statusesResult ?? [];
     tags.value = tagsResult ?? [];
     items.value = (projectsResult ?? []).map(toProjectItem);
+    await loadProjectPreviews(items.value);
   } catch (error) {
     errorMessage.value = getErrorMessage(error);
   } finally {
