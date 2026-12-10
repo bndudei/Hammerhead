@@ -3,10 +3,10 @@
     <div class="mb-6 flex items-center justify-between gap-4">
       <h2 class="text-[30px]">{{ pageTitle }}</h2>
       <Button
-        v-if="!readOnly"
+        v-if="showAddButton && !readOnly"
         label="Add New"
         icon="pi pi-plus"
-        @click="showItemDialog()"
+        @click="showItemDialog(undefined, $event)"
       />
     </div>
 
@@ -14,10 +14,11 @@
       :value="items"
       dataKey="id"
       size="small"
-      responsiveLayout="scroll"
-      class="crud-table bg-surface"
+      scrollable
+      :loading="loading"
+      class="crud-table bg-panel"
     >
-      <template v-for="col in config" :key="col.field">
+      <template v-for="col in config" :key="col.key ?? col.field">
         <Column
           v-if="!col.formOnly"
           :field="col.field"
@@ -39,10 +40,26 @@
             >
               {{ slotProps.data[col.field] || "Unknown" }}
             </span>
-            <Tag v-else-if="col.type === 'boolean'" :severity="slotProps.data[col.field] ? 'success' : 'danger'">
+            <Tag
+              v-else-if="col.type === 'boolean'"
+              :severity="slotProps.data[col.field] ? 'success' : 'danger'"
+            >
               {{ slotProps.data[col.field] ? "Yes" : "No" }}
             </Tag>
-            <template v-else-if="col.type !== 'image'">{{ slotProps.data[col.field] }}</template>
+            <div v-else-if="col.type === 'tags'" class="flex flex-wrap gap-1">
+              <Tag v-for="name in getTagNames(col, slotProps.data[col.field])" :key="name">
+                {{ name }}
+              </Tag>
+              <span
+                v-if="getTagNames(col, slotProps.data[col.field]).length === 0"
+                class="text-muted"
+              >
+                No tags
+              </span>
+            </div>
+            <template v-else-if="col.type !== 'image'">
+              {{ slotProps.data[col.field] }}
+            </template>
           </template>
         </Column>
       </template>
@@ -68,7 +85,7 @@
               rounded
               class="crud-action edit-action"
               :aria-label="`Edit ${getItemName(slotProps.data)}`"
-              @click="showItemDialog(slotProps.data)"
+              @click="showItemDialog(slotProps.data, $event)"
             />
             <Button
               v-tooltip.top="'Delete'"
@@ -83,31 +100,66 @@
           </div>
         </template>
       </Column>
+
+      <template #empty>
+        <div class="empty-state">
+          <i class="pi pi-inbox text-[2rem]" aria-hidden="true"></i>
+          <p>No {{ pluralItemLabel }} yet</p>
+        </div>
+      </template>
     </DataTable>
 
     <Dialog
       v-model:visible="itemDialogVisible"
-      :style="{ width: '28rem' }"
-      :header="dialogTitle"
+      :style="{ width: 'min(40rem, 95vw)' }"
+      :breakpoints="{ '640px': '95vw' }"
       :modal="true"
-      class="crud-dialog p-fluid"
+      :close-on-escape="!isDirty"
+      :dismissable-mask="false"
+      class="crud-dialog"
+      aria-labelledby="crud-dialog-title"
+      @update:visible="handleDialogVisibility"
     >
-      <div v-for="col in config" :key="col.field" class="field mb-5">
-        <template v-if="!col.readonly && (!col.createOnly || !selectedItem.id)">
-          <label :for="col.field" class="mb-2 block text-[15px] font-semibold">{{ col.header }}</label>
+      <template #header>
+        <span id="crud-dialog-title">{{ dialogTitle }}</span>
+      </template>
+
+      <div v-for="col in formColumns" :key="col.key ?? col.field" class="field mb-5">
+        <div v-if="col.type === 'image' && col.formVisible" class="form-preview">
+          <img
+            v-if="getTextValue(col.field)"
+            :src="getTextValue(col.field)"
+            :alt="col.altField ? getTextValue(col.altField) : col.header"
+          />
+          <p class="text-sm text-muted">
+            The file cannot be replaced. Only the Primary flag can be changed.
+          </p>
+        </div>
+
+        <template v-else-if="!col.readonly">
+          <label :for="col.field" class="mb-2 block text-[15px] font-semibold">
+            {{ col.header }}
+            <span v-if="col.required || col.requiredOnCreate" aria-hidden="true">*</span>
+          </label>
 
           <InputText
             v-if="col.type === 'text'"
             :id="col.field"
             :model-value="getTextValue(col.field)"
-            @update:model-value="setFieldValue(col.field, $event?.trim() ?? '')"
-            required
-            autofocus
+            :autofocus="col.field === firstEditableColumn?.field"
+            :aria-invalid="Boolean(fieldErrors[col.field])"
+            :aria-describedby="fieldErrors[col.field] ? `${col.field}-error` : undefined"
+            fluid
+            @update:model-value="setFieldValue(col.field, $event)"
           />
           <InputNumber
             v-else-if="col.type === 'number'"
             :id="col.field"
             :model-value="getNumberValue(col.field)"
+            :autofocus="col.field === firstEditableColumn?.field"
+            :aria-invalid="Boolean(fieldErrors[col.field])"
+            :aria-describedby="fieldErrors[col.field] ? `${col.field}-error` : undefined"
+            fluid
             @update:model-value="setFieldValue(col.field, $event)"
           />
           <Select
@@ -117,6 +169,10 @@
             :options="col.options"
             option-label="label"
             option-value="value"
+            :autofocus="col.field === firstEditableColumn?.field"
+            :aria-invalid="Boolean(fieldErrors[col.field])"
+            :aria-describedby="fieldErrors[col.field] ? `${col.field}-error` : undefined"
+            fluid
             @update:model-value="setFieldValue(col.field, $event)"
           />
           <MultiSelect
@@ -127,27 +183,38 @@
             option-label="label"
             option-value="value"
             display="chip"
+            :autofocus="col.field === firstEditableColumn?.field"
+            :aria-invalid="Boolean(fieldErrors[col.field])"
+            :aria-describedby="fieldErrors[col.field] ? `${col.field}-error` : undefined"
+            fluid
             @update:model-value="setFieldValue(col.field, $event)"
           />
           <ToggleSwitch
             v-else-if="col.type === 'boolean'"
             :id="col.field"
             :model-value="getBooleanValue(col.field)"
+            :aria-invalid="Boolean(fieldErrors[col.field])"
+            :aria-describedby="fieldErrors[col.field] ? `${col.field}-error` : undefined"
             @update:model-value="setFieldValue(col.field, $event)"
           />
-          <input
+          <ImageDropZone
             v-else-if="col.type === 'file'"
-            :id="col.field"
-            type="file"
+            :model-value="getFileValue(col.field)"
             :accept="col.accept"
-            @change="setFileValue(col.field, $event)"
+            :max-bytes="col.maxBytes ?? 5 * 1024 * 1024"
+            @update:model-value="setFieldValue(col.field, $event)"
           />
+
+          <small
+            v-if="fieldErrors[col.field]"
+            :id="`${col.field}-error`"
+            class="field-error"
+            role="alert"
+          >
+            {{ fieldErrors[col.field] }}
+          </small>
         </template>
       </div>
-      <small v-if="validationError" class="flex items-center gap-2 text-bad">
-        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
-        {{ validationError }}
-      </small>
 
       <template #footer>
         <Button label="Cancel" icon="pi pi-times" text @click="hideItemDialog" />
@@ -158,7 +225,7 @@
 </template>
 
 <script setup lang="ts" generic="T extends object">
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import Button from "primevue/button";
 import Column from "primevue/column";
 import DataTable from "primevue/datatable";
@@ -170,17 +237,33 @@ import Select from "primevue/select";
 import Tag from "primevue/tag";
 import ToggleSwitch from "primevue/toggleswitch";
 import { useConfirm } from "primevue/useconfirm";
+import ImageDropZone from "./ImageDropZone.vue";
+
+type CrudColumnType =
+  | "text"
+  | "number"
+  | "select"
+  | "multiselect"
+  | "boolean"
+  | "file"
+  | "image"
+  | "status"
+  | "tags";
 
 interface CrudColumn {
+  key?: string;
   field: string;
   header: string;
-  type?: string;
+  type?: CrudColumnType;
   sortable?: boolean;
   readonly?: boolean;
   formOnly?: boolean;
+  formVisible?: boolean;
   createOnly?: boolean;
+  required?: boolean;
   requiredOnCreate?: boolean;
   accept?: string;
+  maxBytes?: number;
   altField?: string;
   options?: Array<{ label: string; value: string | number }>;
 }
@@ -188,15 +271,26 @@ interface CrudColumn {
 type CrudValue = string | number | boolean | File | number[] | null | undefined;
 type CrudRecord = Record<string, CrudValue> & { id?: number | string };
 
-const props = withDefaults(defineProps<{
-  pageTitle?: string;
-  items: T[];
-  config: CrudColumn[];
-  readOnly?: boolean;
-}>(), {
-  pageTitle: "",
-  readOnly: true,
-});
+const props = withDefaults(
+  defineProps<{
+    pageTitle?: string;
+    items: T[];
+    config: CrudColumn[];
+    readOnly?: boolean;
+    loading?: boolean;
+    itemLabel?: string;
+    itemLabelPlural?: string;
+    showAddButton?: boolean;
+  }>(),
+  {
+    pageTitle: "",
+    readOnly: true,
+    loading: false,
+    itemLabel: "item",
+    itemLabelPlural: "",
+    showAddButton: true,
+  },
+);
 
 const emit = defineEmits<{
   save: [item: T];
@@ -205,10 +299,30 @@ const emit = defineEmits<{
 
 const itemDialogVisible = ref(false);
 const selectedItem = ref<CrudRecord>({});
-const validationError = ref("");
+const fieldErrors = ref<Record<string, string>>({});
+const isDirty = ref(false);
+const triggerElement = ref<HTMLElement | null>(null);
 const confirm = useConfirm();
 
-const dialogTitle = computed(() => (selectedItem.value.id ? "Edit Item" : "Add Item"));
+const pluralItemLabel = computed(() => props.itemLabelPlural || `${props.itemLabel}s`);
+const dialogTitle = computed(() =>
+  selectedItem.value.id
+    ? `Edit ${capitalize(props.itemLabel)}`
+    : `Add ${capitalize(props.itemLabel)}`,
+);
+
+const formColumns = computed(() =>
+  props.config.filter((col) => {
+    const visibleInForm = col.formVisible || !col.readonly;
+    return visibleInForm && (!col.createOnly || !selectedItem.value.id);
+  }),
+);
+
+const firstEditableColumn = computed(() =>
+  formColumns.value.find((col) => !col.readonly && col.type !== "image"),
+);
+
+const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 const getTextValue = (field: string) => {
   const value = selectedItem.value[field];
@@ -224,7 +338,14 @@ const getBooleanValue = (field: string) => selectedItem.value[field] === true;
 
 const getNumberArrayValue = (field: string) => {
   const value = selectedItem.value[field];
-  return Array.isArray(value) ? value.filter((item): item is number => typeof item === "number") : [];
+  return Array.isArray(value)
+    ? value.filter((item): item is number => typeof item === "number")
+    : [];
+};
+
+const getFileValue = (field: string) => {
+  const value = selectedItem.value[field];
+  return value instanceof File ? value : null;
 };
 
 const getItemName = (item: CrudRecord) => {
@@ -240,60 +361,109 @@ const getStatusClass = (status: unknown) => {
   return "status-unknown";
 };
 
+const getTagNames = (col: CrudColumn, value: CrudValue) => {
+  if (!Array.isArray(value)) return [];
+  const selectedIds = new Set(value.filter((item): item is number => typeof item === "number"));
+  return (col.options ?? [])
+    .filter((option) => selectedIds.has(Number(option.value)))
+    .map((option) => option.label);
+};
+
 const setFieldValue = (field: string, value: CrudValue) => {
   selectedItem.value[field] = value;
+  fieldErrors.value[field] = "";
+  isDirty.value = true;
 };
 
 const hideItemDialog = () => {
   itemDialogVisible.value = false;
-  validationError.value = "";
+  fieldErrors.value = {};
+  isDirty.value = false;
+  nextTick(() => triggerElement.value?.focus());
 };
 
-const showItemDialog = (item?: T) => {
-  validationError.value = "";
+const handleDialogVisibility = (visible: boolean) => {
+  if (!visible) {
+    hideItemDialog();
+  }
+};
+
+const cloneRecord = (item: T) => {
+  const clone = { ...item } as CrudRecord;
+  for (const [field, value] of Object.entries(clone)) {
+    if (Array.isArray(value)) {
+      clone[field] = [...value] as number[];
+    }
+  }
+  return clone;
+};
+
+const showItemDialog = (item?: T, trigger?: Event | HTMLElement) => {
+  fieldErrors.value = {};
+  isDirty.value = false;
+  triggerElement.value =
+    trigger instanceof HTMLElement
+      ? trigger
+      : trigger?.currentTarget instanceof HTMLElement
+        ? trigger.currentTarget
+        : null;
+
   if (item) {
-    selectedItem.value = Object.assign({}, item) as CrudRecord;
+    selectedItem.value = cloneRecord(item);
   } else {
     selectedItem.value = props.config.reduce<CrudRecord>((newItem, col) => {
-      newItem[col.field] =
-        col.type === "boolean" ? false : col.type === "number" ? 0 : col.type === "file" ? null : "";
+      if (col.type === "boolean") {
+        newItem[col.field] = false;
+      } else if (col.type === "number" || col.type === "select") {
+        newItem[col.field] = null;
+      } else if (col.type === "multiselect" || col.type === "tags") {
+        newItem[col.field] = [];
+      } else if (col.type === "file") {
+        newItem[col.field] = null;
+      } else {
+        newItem[col.field] = "";
+      }
       return newItem;
     }, {});
   }
   itemDialogVisible.value = true;
 };
 
-const setFileValue = (field: string, event: Event) => {
-  if (!(event.target instanceof HTMLInputElement)) {
-    return;
+const isMissingRequired = (col: CrudColumn) => {
+  const value = selectedItem.value[col.field];
+  if (col.type === "text") return typeof value !== "string" || !value.trim();
+  if (col.type === "number") return typeof value !== "number";
+  if (col.type === "select") return typeof value !== "number" || value <= 0;
+  if (col.type === "multiselect" || col.type === "tags") {
+    return !Array.isArray(value) || value.length === 0;
   }
-  selectedItem.value[field] = event.target.files?.[0] ?? null;
-  validationError.value = "";
+  return value === null || value === undefined || value === "";
 };
 
 const saveItem = () => {
-  const nameValue = selectedItem.value.name;
-  const missingRequiredText = props.config.find(
-    (col) =>
-      col.type === "text" &&
-      col.field === "name" &&
-      (typeof nameValue !== "string" || !nameValue.trim()),
-  );
-  if (missingRequiredText) {
-    validationError.value = `${missingRequiredText.header} is required.`;
+  const errors: Record<string, string> = {};
+
+  for (const col of formColumns.value) {
+    if (col.required && isMissingRequired(col)) {
+      errors[col.field] = `${col.header} is required.`;
+    }
+    if (col.requiredOnCreate && !selectedItem.value.id && !getFileValue(col.field)) {
+      errors[col.field] = `${col.header} is required.`;
+    }
+  }
+
+  if (Object.keys(errors).length > 0) {
+    fieldErrors.value = errors;
     return;
   }
 
-  const missingRequiredFile = props.config.find(
-    (col) =>
-      col.type === "file" &&
-      col.requiredOnCreate &&
-      !selectedItem.value.id &&
-      !selectedItem.value[col.field],
-  );
-  if (missingRequiredFile) {
-    validationError.value = `${missingRequiredFile.header} is required.`;
-    return;
+  for (const col of props.config) {
+    if (col.type === "text") {
+      const value = selectedItem.value[col.field];
+      if (typeof value === "string") {
+        selectedItem.value[col.field] = value.trim();
+      }
+    }
   }
 
   emit("save", { ...selectedItem.value } as T);
@@ -301,32 +471,37 @@ const saveItem = () => {
 };
 
 const confirmDeleteItem = (item: T) => {
-  selectedItem.value = Object.assign({}, item) as CrudRecord;
-  const name = getItemName(selectedItem.value);
+  const record = item as CrudRecord;
+  const name = getItemName(record);
   confirm.require({
-    message: `Delete ${props.pageTitle === "Projects" ? "project" : "item"} '${name}'? This cannot be undone.`,
-    header: "Confirm deletion",
+    message: `Delete ${props.itemLabel} "${name}"? This cannot be undone.`,
+    header: `Delete ${capitalize(props.itemLabel)}`,
     icon: "pi pi-exclamation-triangle",
     acceptLabel: "Delete",
     rejectLabel: "Cancel",
-    acceptClass: "p-button-danger",
+    acceptProps: { severity: "danger" },
+    rejectProps: { text: true, severity: "secondary" },
+    defaultFocus: "reject",
     accept: () => {
-      emit("delete", { ...selectedItem.value } as T);
+      emit("delete", item);
     },
   });
 };
+
+defineExpose({ showItemDialog });
 </script>
 
 <style scoped>
 :deep(.crud-table) {
   border: 1px solid var(--color-line);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   overflow: hidden;
+  box-shadow: var(--shadow-card);
 }
 
 :deep(.p-datatable-header),
 :deep(.p-datatable-thead > tr > th) {
-  background: var(--color-surface);
+  background: var(--color-bg);
   color: var(--color-muted);
   font-size: 14px;
   font-weight: 600;
@@ -335,9 +510,14 @@ const confirmDeleteItem = (item: T) => {
 }
 
 :deep(.p-datatable-tbody > tr > td) {
+  background: var(--color-panel);
   font-size: 15px;
   border-bottom: 1px solid var(--color-line);
   padding: 12px 16px;
+}
+
+:deep(.p-datatable-tbody > tr:nth-child(even) > td) {
+  background: var(--color-surface);
 }
 
 :deep(.p-datatable-tbody > tr:last-child > td) {
@@ -348,31 +528,39 @@ const confirmDeleteItem = (item: T) => {
   justify-content: flex-end;
 }
 
-:deep(.p-datatable-tbody > tr:hover) {
-  background: var(--color-surface);
+:deep(.p-datatable-tbody > tr:hover > td) {
+  background: var(--color-hover);
 }
 
-:deep(.crud-dialog) {
-  background: var(--color-surface);
+.form-preview {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.form-preview img {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
   border: 1px solid var(--color-line);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
-:deep(.p-dialog-title) {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
+.field-error {
+  display: block;
+  margin-top: 0.375rem;
+  color: var(--color-bad);
   font-weight: 600;
-  color: var(--color-ink);
 }
 
-:deep(.p-inputtext),
-:deep(.p-select),
-:deep(.p-multiselect),
-:deep(.p-inputnumber-input) {
-  min-height: 44px;
-  background: var(--color-bg);
-  border-color: var(--color-line);
-  border-radius: 4px;
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 180px;
+  color: var(--color-muted);
 }
 
 .status-label {
@@ -421,7 +609,7 @@ const confirmDeleteItem = (item: T) => {
 }
 
 .crud-action:hover {
-  background: var(--color-bg);
+  background: var(--color-hover);
 }
 
 .delete-action:hover {

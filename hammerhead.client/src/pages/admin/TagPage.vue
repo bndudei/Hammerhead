@@ -1,22 +1,19 @@
 <template>
   <div class="mx-auto w-full max-w-(--container-page) px-6 py-10 md:px-10">
-    <!-- Loading state -->
-    <div v-if="isLoading">
-      <p>Loading...</p>
-    </div>
-
-    <!-- Error state -->
-    <div v-else-if="errorMessage">
+    <div v-if="errorMessage" class="error-card" role="alert">
+      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
       <p>{{ errorMessage }}</p>
+      <Button label="Retry" icon="pi pi-refresh" outlined @click="loadTags" />
     </div>
 
-    <!-- Success state -->
     <CrudPage
-      v-else
       page-title="Project Tags"
+      item-label="tag"
+      item-label-plural="tags"
       :items="items"
       :config="columns"
-      :readOnly="!isAdmin"
+      :read-only="!isAdmin"
+      :loading="isLoading"
       @save="onSave"
       @delete="onDelete"
     />
@@ -25,6 +22,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import Button from "primevue/button";
 import CrudPage from "@/components/shared/CrudPage.vue";
 import { type TagRequestDto, type TagResponseDto } from "@/api/client";
 import { useToast } from "primevue/usetoast";
@@ -42,8 +40,19 @@ interface TagItem {
 }
 
 const columns = [
-  { field: "name", header: "Name", type: "text", sortable: true },
-  { field: "description", header: "Description", type: "text", sortable: true },
+  {
+    field: "name",
+    header: "Name",
+    type: "text" as const,
+    required: true,
+    sortable: true,
+  },
+  {
+    field: "description",
+    header: "Description",
+    type: "text" as const,
+    sortable: true,
+  },
 ];
 
 const items = ref<TagItem[]>([]);
@@ -90,7 +99,7 @@ async function onSave(item: TagItem) {
     await loadTags();
   } catch (error) {
     console.error("Error saving tag:", error);
-    toast.add({ severity: "error", summary: "Error", detail: "Failed to save tag." });
+    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error) });
   } finally {
     isLoading.value = false;
   }
@@ -105,7 +114,7 @@ async function onDelete(item: TagItem) {
     await loadTags();
   } catch (error) {
     console.error("Error deleting tag:", error);
-    toast.add({ severity: "error", summary: "Error", detail: "Failed to delete tag." });
+    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error) });
   } finally {
     isLoading.value = false;
   }
@@ -116,4 +125,16 @@ onMounted(() => {
 });
 </script>
 
-<style scoped></style>
+<style scoped>
+.error-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-bad);
+  border-radius: var(--radius-md);
+  background: var(--color-bad-bg);
+  color: var(--color-bad);
+}
+</style>

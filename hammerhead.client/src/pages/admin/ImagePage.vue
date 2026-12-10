@@ -1,30 +1,58 @@
 <template>
   <div class="mx-auto w-full max-w-(--container-page) px-6 py-10 md:px-10">
-    <div class="mb-4">
-      <label for="project" class="mr-3 text-[15px] font-semibold">Project</label>
-      <select
-        id="project"
-        v-model.number="selectedProjectId"
-        class="min-h-11 rounded-sm border border-line bg-bg px-3 py-2 text-ink"
-        :disabled="isLoading || projects.length === 0"
-        @change="loadImages"
-      >
-        <option :value="null" disabled>Select a project</option>
-        <option v-for="project in projects" :key="project.id" :value="project.id">
-          {{ project.name }}
-        </option>
-      </select>
+    <div class="project-toolbar">
+      <div class="project-selector">
+        <label for="project" class="font-semibold">Project</label>
+        <Select
+          input-id="project"
+          v-model="selectedProjectId"
+          :options="projects"
+          option-label="name"
+          option-value="id"
+          :filter="projects.length > 8"
+          :loading="isLoadingProjects"
+          :disabled="isLoadingProjects || projects.length === 0"
+          :fluid="false"
+          class="project-select"
+          placeholder="Select a project"
+        />
+      </div>
+
+      <Button
+        ref="addButtonRef"
+        label="Add New"
+        icon="pi pi-plus"
+        :disabled="selectedProjectId === null || isLoading"
+        @click="openAddDialog"
+      />
     </div>
 
-    <p v-if="isLoading">Loading...</p>
-    <p v-else-if="errorMessage">{{ errorMessage }}</p>
-    <p v-else-if="projects.length === 0">Create a project before adding images.</p>
+    <div
+      v-if="projects.length === 0 && !isLoadingProjects && !errorMessage"
+      class="state-card"
+    >
+      <i class="pi pi-images text-[2rem]" aria-hidden="true"></i>
+      <p>Create a project before adding images.</p>
+      <RouterLink to="/admin/projects">Go to Projects</RouterLink>
+    </div>
+
+    <div v-if="errorMessage" class="state-card state-card-error" role="alert">
+      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+      <p>{{ errorMessage }}</p>
+      <Button label="Retry" icon="pi pi-refresh" outlined @click="retryLoad" />
+    </div>
+
     <CrudPage
-      v-else
+      v-if="projects.length > 0"
+      ref="crudPageRef"
       page-title="Project Images"
+      item-label="image"
+      item-label-plural="images"
       :items="items"
       :config="columns"
       :read-only="!isAdmin"
+      :loading="isLoading"
+      :show-add-button="false"
       @save="onSave"
       @delete="onDelete"
     />
@@ -32,7 +60,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
+import { RouterLink } from "vue-router";
+import Button from "primevue/button";
+import Select from "primevue/select";
 import CrudPage from "@/components/shared/CrudPage.vue";
 import { type ImageResponseDto, type ProjectResponseDto } from "@/api/client";
 import { useToast } from "primevue/usetoast";
@@ -58,24 +89,63 @@ interface ImageItem {
   file: File | null;
 }
 
+interface ButtonExposed {
+  $el: HTMLElement;
+}
+
+interface CrudPageExposed {
+  showItemDialog: (item?: ImageItem, trigger?: Event | HTMLElement) => void;
+}
+
 const columns = [
   {
+    key: "image-preview",
     field: "previewUrl",
     header: "Preview",
-    type: "image",
+    type: "image" as const,
     altField: "fileName",
     readonly: true,
+    formVisible: true,
     sortable: false,
   },
-  { field: "fileName", header: "File name", type: "text", readonly: true, sortable: true },
-  { field: "contentType", header: "Content type", type: "text", readonly: true, sortable: true },
-  { field: "byteLength", header: "Size (bytes)", type: "number", readonly: true, sortable: true },
-  { field: "isPrimary", header: "Primary", type: "boolean", sortable: true },
   {
+    key: "image-file-name",
+    field: "fileName",
+    header: "File name",
+    type: "text" as const,
+    readonly: true,
+    sortable: true,
+  },
+  {
+    key: "image-content-type",
+    field: "contentType",
+    header: "Content type",
+    type: "text" as const,
+    readonly: true,
+    sortable: true,
+  },
+  {
+    key: "image-size",
+    field: "byteLength",
+    header: "Size (bytes)",
+    type: "number" as const,
+    readonly: true,
+    sortable: true,
+  },
+  {
+    key: "image-primary",
+    field: "isPrimary",
+    header: "Primary",
+    type: "boolean" as const,
+    sortable: true,
+  },
+  {
+    key: "image-file",
     field: "file",
-    header: "Image file (PNG or JPEG, max 5 MiB)",
-    type: "file",
+    header: "Image file",
+    type: "file" as const,
     accept: "image/png,image/jpeg,.png,.jpg,.jpeg",
+    maxBytes: 5 * 1024 * 1024,
     formOnly: true,
     createOnly: true,
     requiredOnCreate: true,
@@ -85,9 +155,12 @@ const columns = [
 const projects = ref<ProjectOption[]>([]);
 const selectedProjectId = ref<number | null>(null);
 const items = ref<ImageItem[]>([]);
+const isLoadingProjects = ref(false);
 const isLoading = ref(false);
 const errorMessage = ref("");
 const isAdmin = computed(() => roleStore.role === "Admin");
+const addButtonRef = ref<ButtonExposed | null>(null);
+const crudPageRef = ref<CrudPageExposed | null>(null);
 
 const getErrorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "Request failure, please retry.";
@@ -108,7 +181,7 @@ const toImageItem = (image: ImageResponseDto): ImageItem => ({
 });
 
 async function loadProjects() {
-  isLoading.value = true;
+  isLoadingProjects.value = true;
   errorMessage.value = "";
   try {
     const projectList = await client.getListProjects();
@@ -117,14 +190,14 @@ async function loadProjects() {
       .map(toProjectOption);
 
     const firstProject = projects.value[0];
-    if (firstProject) {
-      selectedProjectId.value = firstProject.id;
-      await loadImages();
+    selectedProjectId.value = firstProject?.id ?? null;
+    if (!firstProject) {
+      items.value = [];
     }
   } catch (error) {
     errorMessage.value = getErrorMessage(error);
   } finally {
-    isLoading.value = false;
+    isLoadingProjects.value = false;
   }
 }
 
@@ -132,6 +205,7 @@ async function loadImages() {
   const projectId = selectedProjectId.value;
   if (projectId === null) {
     items.value = [];
+    isLoading.value = false;
     return;
   }
 
@@ -147,9 +221,23 @@ async function loadImages() {
       errorMessage.value = getErrorMessage(error);
     }
   } finally {
-    isLoading.value = false;
+    if (selectedProjectId.value === projectId) {
+      isLoading.value = false;
+    }
   }
 }
+
+const openAddDialog = () => {
+  crudPageRef.value?.showItemDialog(undefined, addButtonRef.value?.$el);
+};
+
+const retryLoad = () => {
+  if (projects.value.length === 0) {
+    loadProjects();
+  } else {
+    loadImages();
+  }
+};
 
 async function onSave(item: ImageItem) {
   const projectId = selectedProjectId.value;
@@ -208,5 +296,64 @@ async function onDelete(item: ImageItem) {
   }
 }
 
+watch(selectedProjectId, loadImages, { flush: "sync" });
 onMounted(loadProjects);
 </script>
+
+<style scoped>
+.project-toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-panel);
+  box-shadow: var(--shadow-card);
+}
+
+.project-selector {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.project-select {
+  min-width: 18rem;
+}
+
+.state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding: 2rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-panel);
+  color: var(--color-muted);
+  text-align: center;
+  box-shadow: var(--shadow-card);
+}
+
+.state-card-error {
+  border-color: var(--color-bad);
+  color: var(--color-bad);
+}
+
+@media (max-width: 640px) {
+  .project-toolbar,
+  .project-selector {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .project-select {
+    min-width: 0;
+    width: 100%;
+  }
+}
+</style>

@@ -161,6 +161,10 @@ public class ProjectService(
             .Where(relation => relation.ProjectId == id)
             .ExecuteDeleteAsync(cancellationToken);
 
+        await _db.Images
+            .Where(image => image.ProjectId == id)
+            .ExecuteDeleteAsync(cancellationToken);
+
         int rowsAffected = await _db.Projects
             .Where(p => p.ProjectId == id)
             .ExecuteDeleteAsync(cancellationToken);
