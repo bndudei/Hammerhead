@@ -1,0 +1,1 @@
+C:\git\Hammerhead\hammerhead.client\obj\Debug\hammerhead.client.esproj.CoreCompileInputs.cache

@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="hammerhead.client/hammerhead.client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="Hammerhead.Server.Tests/Hammerhead.Server.Tests.csproj" />
+  <Project Path="Hammerhead.Server/Hammerhead.Server.csproj" />
+</Solution>
