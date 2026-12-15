@@ -201,3 +201,20 @@ img {
   border-color: var(--color-accent);
   box-shadow: 0 0 0 3px rgba(122, 74, 33, 0.22);
 }
+
+.p-galleria-fullscreen {
+  background: rgba(42, 33, 27, 0.92);
+}
+
+.p-galleria-fullscreen .p-galleria-content {
+  background: transparent;
+}
+
+.p-galleria-fullscreen .p-galleria-close-button,
+.p-galleria-fullscreen .p-galleria-prev-button,
+.p-galleria-fullscreen .p-galleria-next-button {
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
+}
+

@@ -18,3 +18,6 @@ The following steps were used to generate this project:
 
 ## UI
 - Applied the Walnut & Linen presentation to the existing admin CRUD pages.
+
+## Portfolio
+- Added the public portfolio grid, URL-synced filters, project detail pages, and keyboard-accessible image gallery.
