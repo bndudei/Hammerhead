@@ -24,3 +24,4 @@ The following steps were used to generate this project:
 
 ## UI
 - Added public Home and Contact pages with shared site configuration and button styles.
+- Fixed mobile navigation overflow, footer button styling, and portfolio project deep links.

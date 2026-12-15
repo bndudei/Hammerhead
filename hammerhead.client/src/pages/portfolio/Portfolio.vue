@@ -150,14 +150,53 @@ function clearFilters() {
 
 async function loadPortfolio(force = false) {
   await portfolioStore.ensureLoaded(force);
+  syncProjectFromQuery(route.query);
 }
 
-async function openProject(project: PortfolioProject) {
+async function openProject(project: PortfolioProject, updateUrl = true) {
   selectedProject.value = project;
   selectedImages.value = [];
   detailError.value = "";
   isDialogVisible.value = true;
+  if (updateUrl) {
+    void router.replace({
+      query: {
+        ...serializePortfolioQuery(filters.value),
+        project: String(project.id),
+      },
+    });
+  }
   await loadProjectImages(project);
+}
+
+function getProjectId(query: typeof route.query): number | null {
+  const value = query.project;
+  if (typeof value !== "string") return null;
+  const projectId = Number(value);
+  return Number.isInteger(projectId) && projectId > 0 ? projectId : null;
+}
+
+function syncProjectFromQuery(query: typeof route.query) {
+  const projectId = getProjectId(query);
+  if (projectId === null) {
+    clearSelectedProject();
+    return;
+  }
+  if (selectedProject.value?.id === projectId) return;
+  const project = portfolioStore.projects.find((item) => item.id === projectId);
+  if (project) {
+    void openProject(project, false);
+  } else {
+    clearSelectedProject();
+  }
+}
+
+function clearSelectedProject() {
+  selectedProject.value = null;
+  selectedImages.value = [];
+  detailError.value = "";
+  isDetailLoading.value = false;
+  isDialogVisible.value = false;
 }
 
 async function loadProjectImages(project: PortfolioProject) {
@@ -187,23 +226,26 @@ function retryProjectImages() {
 
 function handleDialogVisibility(visible: boolean) {
   if (visible) return;
-  selectedProject.value = null;
-  selectedImages.value = [];
-  detailError.value = "";
-  isDetailLoading.value = false;
+  clearSelectedProject();
+  void router.replace({ query: serializePortfolioQuery(filters.value) });
 }
 
 watch(
   () => route.query,
   (query) => {
     filters.value = parsePortfolioQuery(query);
+    syncProjectFromQuery(query);
   },
 );
 
 watch(
   filters,
   (value) => {
-    const query = serializePortfolioQuery(value);
+    const projectId = getProjectId(route.query);
+    const query = {
+      ...serializePortfolioQuery(value),
+      ...(projectId === null ? {} : { project: String(projectId) }),
+    };
     if (JSON.stringify(query) !== JSON.stringify(route.query)) {
       router.replace({ query });
     }

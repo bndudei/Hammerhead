@@ -37,7 +37,10 @@
         </span>
       </div>
 
-      <RouterLink to="/portfolio" class="site-button mt-auto w-fit">
+      <RouterLink
+        :to="{ name: 'portfolio', query: { project: project.id } }"
+        class="site-button mt-auto w-fit"
+      >
         See it in the portfolio
       </RouterLink>
     </div>

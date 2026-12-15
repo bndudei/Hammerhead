@@ -6,11 +6,11 @@
     >
       <h3 class="text-sm">Custom Woodworking, Central Wisconsin</h3>
       <nav class="flex flex-wrap items-center justify-center gap-4">
-        <RouterLink to="/" class="contact-button hidden sm:inline-flex"> Home </RouterLink>
-        <RouterLink to="/portfolio" class="contact-button hidden sm:inline-flex">
+        <RouterLink to="/" class="site-button hidden sm:inline-flex"> Home </RouterLink>
+        <RouterLink to="/portfolio" class="site-button hidden sm:inline-flex">
           Portfolio
         </RouterLink>
-        <RouterLink to="/contact" class="contact-button hidden sm:inline-flex">
+        <RouterLink to="/contact" class="site-button hidden sm:inline-flex">
           Contact
         </RouterLink>
       </nav>

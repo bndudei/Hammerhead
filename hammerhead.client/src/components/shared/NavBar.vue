@@ -56,13 +56,13 @@
 
       <div class="ml-auto flex shrink-0 items-center gap-3 sm:gap-5">
         <div class="flex items-center gap-1.5 text-xs font-semibold text-muted sm:gap-2.5 sm:text-sm">
-          <label for="role-switch">User</label>
+          <label for="role-switch" class="hidden sm:inline">User</label>
           <ToggleSwitch
             v-model="isAdmin"
             inputId="role-switch"
             aria-label="Switch between User and Admin modes"
           />
-          <label for="role-switch">Admin</label>
+          <label for="role-switch" class="hidden sm:inline">Admin</label>
         </div>
 
         <RouterLink to="/contact" class="contact-button hidden sm:inline-flex">
