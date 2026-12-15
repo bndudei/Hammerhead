@@ -21,3 +21,6 @@ The following steps were used to generate this project:
 
 ## Portfolio
 - Added the public portfolio grid, URL-synced filters, project detail pages, and keyboard-accessible image gallery.
+
+## UI
+- Added public Home and Contact pages with shared site configuration and button styles.
