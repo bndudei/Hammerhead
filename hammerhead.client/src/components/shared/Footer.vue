@@ -17,16 +17,16 @@
       <div class="flex flex-wrap items-center justify-center gap-4">
         <!-- <a href="https://x.com/hammerhead63869?s=21" class="pi pi-twitter"></a>  -->
         <a
-          href="https://www.instagram.com/hammerhead.woodworking?igsh=ZTAzczd6OHloemZn&utm_source=qr"
+          :href="INSTAGRAM_URL"
           class="pi pi-instagram"
           target="_blank"
           rel="noopener noreferrer"
+          aria-label="Hammerhead on Instagram"
         ></a>
         <a
-          href="mailto:HammerhWoodworking@gmail.com"
+          :href="`mailto:${CONTACT_EMAIL}`"
           class="pi pi-envelope"
-          target="_blank"
-          rel="noopener noreferrer"
+          aria-label="Email Hammerhead"
         ></a>
       </div>
     </div>
@@ -35,5 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import { CONTACT_EMAIL, INSTAGRAM_URL } from "@/config/site";
+
 defineOptions({ name: "SiteFooter" });
 </script>
