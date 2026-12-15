@@ -15,12 +15,19 @@
         </RouterLink>
       </nav>
       <div class="flex flex-wrap items-center justify-center gap-4">
-        <a href="https://x.com/hammerhead63869?s=21" class="pi pi-twitter"></a>
+        <!-- <a href="https://x.com/hammerhead63869?s=21" class="pi pi-twitter"></a>  -->
         <a
           href="https://www.instagram.com/hammerhead.woodworking?igsh=ZTAzczd6OHloemZn&utm_source=qr"
           class="pi pi-instagram"
+          target="_blank"
+          rel="noopener noreferrer"
         ></a>
-        <a href="mailto:HammerhWoodworking@gmail.com" class="pi pi-envelope"></a>
+        <a
+          href="mailto:HammerhWoodworking@gmail.com"
+          class="pi pi-envelope"
+          target="_blank"
+          rel="noopener noreferrer"
+        ></a>
       </div>
     </div>
     <div class="flex-1" />

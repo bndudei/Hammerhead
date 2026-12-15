@@ -3,7 +3,11 @@
     <div class="mx-auto flex min-h-[76px] w-full max-w-(--container-page) items-center gap-3 px-4 sm:gap-5 sm:px-6 lg:px-10">
       <RouterLink to="/" class="flex shrink-0 items-center gap-2 text-ink no-underline">
         <LogoMark class="text-accent" />
-        <span class="font-display text-lg font-bold sm:text-xl">Hammerhead</span>
+        <span class="flex flex-col font-display leading-none">
+          <span class="text-lg font-bold sm:text-xl">Hammerhead</span>
+          <span class="mt-1 h-px w-full bg-accent" aria-hidden="true"></span>
+          <span class="mt-1 text-xs font-semibold uppercase tracking-[0.28em] text-accent">Woodworking</span>
+        </span>
       </RouterLink>
 
       <div class="hidden items-stretch gap-5 lg:flex">
