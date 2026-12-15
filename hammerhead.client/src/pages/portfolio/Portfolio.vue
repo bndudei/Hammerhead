@@ -76,7 +76,7 @@
 
     <section
       v-if="!portfolioStore.isLoading && !portfolioStore.errorMessage"
-      class="mt-10 rounded-md border border-line bg-panel px-6 py-4 text-center shadow-card"
+      class="mt-10 rounded-md border border-line bg-panel px-6 py-6 text-center shadow-card"
     >
       <h2 class="text-2xl">Interested in working together?</h2>
       <RouterLink :to="{ name: 'contact' }" class="contact-button mt-2 flex inline-flex">

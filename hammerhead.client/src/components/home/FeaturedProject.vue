@@ -15,27 +15,12 @@
     </div>
 
     <div class="flex flex-col gap-4 p-6 md:p-8">
-      <span
-        class="w-fit rounded-sm px-2 py-1 text-xs font-semibold"
-        :class="getStatusToneClasses(project.statusName)"
-      >
-        {{ project.statusName || "Unknown" }}
-      </span>
+      <span class="w-fit rounded-sm px-2 py-1 text-xs font-semibold"> </span>
 
       <h3 class="text-2xl">{{ project.name }}</h3>
       <p class="line-clamp-5 text-sm leading-6 text-muted">
         {{ project.description }}
       </p>
-
-      <div class="flex flex-wrap gap-2">
-        <span
-          v-for="tag in visibleTags"
-          :key="tag.id"
-          class="rounded-sm border border-line bg-surface px-2 py-1 text-xs text-ink"
-        >
-          {{ tag.name }}
-        </span>
-      </div>
 
       <RouterLink
         :to="{ name: 'portfolio', query: { project: project.id } }"
@@ -75,5 +60,6 @@ const visibleTags = computed(() =>
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 5;
+  line-clamp: 5;
 }
 </style>
