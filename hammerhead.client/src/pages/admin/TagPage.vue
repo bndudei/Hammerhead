@@ -95,11 +95,11 @@ async function onSave(item: TagItem) {
     } else {
       await client.updateTag(item.id, tagRequest);
     }
-    toast.add({ severity: "success", summary: "Success", detail: "Tag saved successfully." });
+    toast.add({ severity: "success", summary: "Success", detail: "Tag saved successfully.", life: 5000 });
     await loadTags();
   } catch (error) {
     console.error("Error saving tag:", error);
-    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error) });
+    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error), life: 5000 });
   } finally {
     isLoading.value = false;
   }
@@ -110,11 +110,11 @@ async function onDelete(item: TagItem) {
   isLoading.value = true;
   try {
     await client.deleteTag(item.id);
-    toast.add({ severity: "success", summary: "Success", detail: "Tag deleted successfully." });
+    toast.add({ severity: "success", summary: "Success", detail: "Tag deleted successfully.", life: 5000 });
     await loadTags();
   } catch (error) {
     console.error("Error deleting tag:", error);
-    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error) });
+    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error), life: 5000 });
   } finally {
     isLoading.value = false;
   }

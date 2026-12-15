@@ -220,14 +220,14 @@ async function onSave(item: ProjectItem) {
     } else {
       await client.updateProject(item.id, projectRequest);
     }
-    toast.add({ severity: "success", summary: "Success", detail: "Project saved successfully." });
+    toast.add({ severity: "success", summary: "Success", detail: "Project saved successfully.", life: 5000 });
     if (item.id !== undefined) {
       previewCache.delete(item.id);
     }
     await loadProjects();
   } catch (error) {
     console.error("Error saving project:", error);
-    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error) });
+    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error), life: 5000 });
   } finally {
     isLoading.value = false;
   }
@@ -238,12 +238,12 @@ async function onDelete(item: ProjectItem) {
   isLoading.value = true;
   try {
     await client.deleteProject(item.id);
-    toast.add({ severity: "success", summary: "Success", detail: "Project deleted successfully." });
+    toast.add({ severity: "success", summary: "Success", detail: "Project deleted successfully.", life: 5000 });
     previewCache.delete(item.id);
     await loadProjects();
   } catch (error) {
     console.error("Error deleting project:", error);
-    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error) });
+    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error), life: 5000 });
   } finally {
     isLoading.value = false;
   }

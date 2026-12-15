@@ -242,7 +242,7 @@ const retryLoad = () => {
 async function onSave(item: ImageItem) {
   const projectId = selectedProjectId.value;
   if (projectId === null) {
-    toast.add({ severity: "error", summary: "Error", detail: "Select a project first." });
+    toast.add({ severity: "error", summary: "Error", detail: "Select a project first.", life: 5000 });
     return;
   }
 
@@ -250,7 +250,7 @@ async function onSave(item: ImageItem) {
   try {
     if (item.id) {
       await client.updateImage(projectId, item.id, { isPrimary: item.isPrimary });
-      toast.add({ severity: "success", summary: "Success", detail: "Image saved successfully." });
+      toast.add({ severity: "success", summary: "Success", detail: "Image saved successfully.", life: 5000 });
     } else {
       if (!item.file) {
         throw new Error("Choose a PNG or JPEG image to upload.");
@@ -264,12 +264,13 @@ async function onSave(item: ImageItem) {
         severity: "success",
         summary: "Success",
         detail: "Image uploaded successfully.",
+        life: 5000,
       });
     }
     await loadImages();
   } catch (error) {
     console.error("Error saving image:", error);
-    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error) });
+    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error), life: 5000 });
   } finally {
     isLoading.value = false;
   }
@@ -278,7 +279,7 @@ async function onSave(item: ImageItem) {
 async function onDelete(item: ImageItem) {
   const projectId = selectedProjectId.value;
   if (projectId === null) {
-    toast.add({ severity: "error", summary: "Error", detail: "Select a project first." });
+    toast.add({ severity: "error", summary: "Error", detail: "Select a project first.", life: 5000 });
     return;
   }
 
@@ -286,11 +287,11 @@ async function onDelete(item: ImageItem) {
   isLoading.value = true;
   try {
     await client.deleteImage(projectId, item.id);
-    toast.add({ severity: "success", summary: "Success", detail: "Image deleted successfully." });
+    toast.add({ severity: "success", summary: "Success", detail: "Image deleted successfully.", life: 5000 });
     await loadImages();
   } catch (error) {
     console.error("Error deleting image:", error);
-    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error) });
+    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error), life: 5000 });
   } finally {
     isLoading.value = false;
   }

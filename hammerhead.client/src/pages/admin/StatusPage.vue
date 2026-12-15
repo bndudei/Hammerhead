@@ -85,11 +85,11 @@ async function onSave(item: StatusItem) {
     } else {
       await client.updateStatus(item.id, statusRequest);
     }
-    toast.add({ severity: "success", summary: "Success", detail: "Status saved successfully." });
+    toast.add({ severity: "success", summary: "Success", detail: "Status saved successfully.", life: 5000 });
     await loadStatuses();
   } catch (error) {
     console.error("Error saving status:", error);
-    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error) });
+    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error), life: 5000 });
   } finally {
     isLoading.value = false;
   }
@@ -100,11 +100,11 @@ async function onDelete(item: StatusItem) {
   isLoading.value = true;
   try {
     await client.deleteStatus(item.id);
-    toast.add({ severity: "success", summary: "Success", detail: "Status deleted successfully." });
+    toast.add({ severity: "success", summary: "Success", detail: "Status deleted successfully.", life: 5000 });
     await loadStatuses();
   } catch (error) {
     console.error("Error deleting status:", error);
-    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error) });
+    toast.add({ severity: "error", summary: "Error", detail: getErrorMessage(error), life: 5000 });
   } finally {
     isLoading.value = false;
   }
