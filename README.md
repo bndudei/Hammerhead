@@ -30,22 +30,22 @@ https://github.com/user-attachments/assets/1f2fa434-be5b-4d91-acf0-a1be3e656c24
 ### Home page and admin toggle
 The home page has a hero section and a featured project. The **User / Admin** switch in the top right changes the demo role. Switching to Admin reveals the **Admin** menu in the navbar.
 
-![Home page with admin toggle highlighted](docs/screenshots/HomePageAdminHighlights.jpg)
+![Home page with admin toggle highlighted](docs/screenshots/HomePageAdminHighlights.png)
 
 ### Portfolio filtering
 The portfolio page combines text search, a **Sold** status filter, and a tag multi-select (Walnut, White Oak, Live Edge, Epoxy, and others). The result count updates live. This view shows 3 of 8 projects.
 
-![Portfolio page with filters highlighted](docs/screenshots/PortfolioPageFilterHighlights.jpg)
+![Portfolio page with filters highlighted](docs/screenshots/PortfolioPageFilterHighlights.png)
 
 ### Admin project management
 In Admin mode, the Projects page lists every project, including ones marked **Not Listed**. Each row has edit and delete actions, and **Add New** creates a project. The Admin menu also links to Statuses, Tags, and Images.
 
-![Admin projects table with CRUD controls highlighted](docs/screenshots/AdminProjectCrudView.jpg)
+![Admin projects table with CRUD controls highlighted](docs/screenshots/AdminProjectCrudView.png)
 
 ### Edit project modal
 Editing a project opens a modal with required-field validation for name and status. It also has a description field and a tag multi-select.
 
-![Edit project modal](docs/screenshots/AdminProjectEditModal.jpg)
+![Edit project modal](docs/screenshots/AdminProjectEditModal.png)
 
 ## Architecture
 
